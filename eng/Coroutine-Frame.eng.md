@@ -5,17 +5,16 @@
 
 The header file is an adapter to support coroutine frame difference between compilers (For now, MSVC and Clang). **The file is replacable with `<experimental/coroutine>`**.
 
-It defines a templace class `coroutine_handle<T>` and helper types and functions for it.
+Some helper types, functions, and the templace class `coroutine_handle<T>` are defined in `std::experimental` namespace.
 
 ### See Also
 
   * `<experimental/coroutine>` in libc++ 7.0
   * `<experimental/resumable>` in VC++
 
+## Key Interface
 
-## Basic Types
-
-Current version defines the type in `std::experimental` namespace.
+The most important type in the file is `coroutine_handle`.
 
 ```c++
 namespace std::experimental
@@ -57,9 +56,9 @@ namespace std::experimental
 }
 ```
 
-### Interface
+### With Void
 
-#### With Void
+Mostly the type will be used with `void` as its promise type. In the case, its member functions are like the following table.
 
 | Function | Description    |
 |:-----|:-----|
@@ -90,9 +89,9 @@ namespace std::experimental
 }
 ```
 
-#### With Promise
+### With Promise
 
-To work with `PromiseType`, the template class defines additional functions.
+When the promise type is **not `void`**, the template class defines additional functions to work with the `PromiseType`.
 
 | Function | Description    |
 |:-----|:-----|
@@ -118,7 +117,7 @@ namespace std::experimental
 
 ## Non-Member Functions
 
-Compare opreators for `coroutine_handle<void>`.
+### Compare Operators
 
 ```c++
 namespace std::experimental
