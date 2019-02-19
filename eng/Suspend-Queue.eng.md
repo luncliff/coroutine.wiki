@@ -3,75 +3,112 @@
 #include <coroutine/suspend.h>
 ```
 
-Short description about the document
+Interface to suspend coroutines and fetch them manually.
 
 ### See Also
 
-  * some url
-  * some web page
-  * some file
+  * [`suspend_hook`](/luncliff/coroutine/wiki/Suspend-Hook.eng)
+  * [`channel`](/luncliff/coroutine/wiki/Channel.eng)
 
 ### Example
 
-  * link to test codes
-  * link to test codes
-  * link to test codes
+  * [test/suspend/catch2_suspend_queue.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend_queue.cpp)
 
 ## Key Interface
 
-Interface summary for the types in the header file
+The type is a lock-based queue of `coroutine_handle<void>`.
 
 ```c++
-namespace ns
+using coroutine_task_t = std::experimental::coroutine_handle<void>;
+
+class suspend_queue final
 {
-    // declaration code
-}
+  public:
+    void push(coroutine_task_t coro) noexcept(false);
+    bool try_pop(coroutine_task_t& coro) noexcept;
+    auto wait() noexcept;
+};
 ```
 
-Interface remarks comes after declaration
-
-### Template Parameters
-
-Parameter description if it is a template class
+The type reserves enough size to provide platform compatibility. However, current version(1.4) doesn't guarantee correct operation for multi processing program (e.g. programs that use `fork`).
 
 ### Default Operations
 
+The type is not copyable/movable. If those operations are required, use smart pointer for the type.
+
 ```c++
-// concept code or default operation set
+class suspend_queue final
+{
+  public:
+    suspend_queue(suspend_queue&&) noexcept = delete;
+    suspend_queue& operator=(suspend_queue&&) noexcept = delete;
+    suspend_queue(const suspend_queue&) noexcept = delete;
+    suspend_queue& operator=(const suspend_queue&) noexcept = delete;
+
+    suspend_queue() noexcept(false);
+    ~suspend_queue() noexcept;
+    // ...
+};
 ```
 
 ### Member Variables
 
 | Member | Description    |
 |:-----|:-----|
-| `foo`   | bar
+| `storage`   | Reserve some memory to provide platform compatibility
 
 ```c++
-// declaration code
+class suspend_queue final
+{
+   const uint64_t storage[8]{};
+};
 ```
 
 ### Functions
 
+User can use `push` to enqueue a handle, and `try_pop` to peek if there is a handle.
+
 | Function | Description    |
 |:-----|:-----|
-| `foo`   | bar
+| `push`   | Enqueue a `coroutine_handle`
+| `try_pop`   | Peek one `coroutine_handle`. Returns `true` if it was successful.
+| `wait`   | Returns awaitable for `co_awiat` that redirects to `push`.
 
 ```c++
-// declaration code
+class suspend_queue final
+{
+  public:
+    void push(coroutine_task_t coro) noexcept(false);
+    bool try_pop(coroutine_task_t& coro) noexcept;
+    auto wait() noexcept;
+};
 ```
 
-## Non-Member Functions
-
-### Some Keyword 2
+Simply, `wait` returns a reference to the queue so that `co_await` can enqueue the coroutine.
 
 ```c++
-// code comes here
-```
+class suspend_queue final
+{
+  public:
+    auto wait() noexcept
+    {
+        // awaitable for suspend queue
+        class redirect_to final : public std::experimental::suspend_always
+        {
+            suspend_queue& sq;
 
-## Helpers
+          public:
+            redirect_to(suspend_queue& q) noexcept : sq{q}
+            {
+            }
 
-### Some Keyword 3
-
-```c++
-// code comes here
+            void await_suspend(coroutine_task_t coro) noexcept(false)
+            {
+                return sq.push(coro);
+            }
+        };
+        static_assert(sizeof(redirect_to) == sizeof(void*));
+        return redirect_to{*this};
+    }
+};
 ```

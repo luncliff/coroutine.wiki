@@ -7,12 +7,12 @@ Generator + Async Iterator
 
 ### See Also
 
-  * `enumerable`
+  * [`enumerable`](/luncliff/coroutine/blob/1.4/interface/coroutine/enumerable.hpp)
 
 ### Example
 
-  * [`test/resumeable/catch2_async_generator.cpp`]()
-  * [`test/resumeable/catch2_return_types.cpp`]()
+  * [test/resumeable/catch2_async_generator.cpp](/luncliff/coroutine/blob/1.4/test/resumable/catch2_async_generator.cpp)
+  * [test/resumeable/catch2_return_types.cpp](/luncliff/coroutine/blob/1.4/test/resumable/catch2_returns.cpp)
 
 ## Key Interface
 

@@ -3,75 +3,69 @@
 #include <coroutine/suspend.h>
 ```
 
-Short description about the document
+Receive `coroutine_handle<void>` from anonymous coroutine's `co_await`.
 
 ### See Also
 
-  * some url
-  * some web page
-  * some file
+  * [`<coroutine/frame.h>`](/luncliff/coroutine/wiki/Coroutine-Frame.eng) or `<experimental/coroutine>`
+  * `suspend_queue`
 
 ### Example
 
-  * link to test codes
-  * link to test codes
-  * link to test codes
+  * [test/suspend/catch2_suspend.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend.cpp)
 
 ## Key Interface
 
-Interface summary for the types in the header file
+`suspend_hook` is a receiver for a coroutine's handle. User can resume the handle manually.
 
 ```c++
-namespace ns
+using coroutine_task_t = std::experimental::coroutine_handle<void>;
+
+class suspend_hook final : public std::experimental::suspend_always,
+                           public coroutine_task_t
 {
-    // declaration code
-}
+  public:
+    void await_suspend(coroutine_task_t rh) noexcept;
+};
+static_assert(sizeof(suspend_hook) == sizeof(coroutine_task_t));
 ```
 
-Interface remarks comes after declaration
-
-### Template Parameters
-
-Parameter description if it is a template class
+This type isn't aware of the receiving coroutine's life cycle. Also, **It's operations are not thread-safe**.
 
 ### Default Operations
 
-```c++
-// concept code or default operation set
-```
-
-### Member Variables
-
-| Member | Description    |
-|:-----|:-----|
-| `foo`   | bar
+The type doesn't declare any of default operations. Therefore user code should be aware of context to copy or move this type.
 
 ```c++
-// declaration code
+class suspend_hook {
+  public:
+    // compiler generated default operations ...
+};
 ```
 
 ### Functions
 
+The type is declared `final` to remain as a light-weight class. It is recommended to declare more customized type instead of inheriting `suspend_hook` and override its `await_suspend`.
+
+
 | Function | Description    |
 |:-----|:-----|
-| `foo`   | bar
+| `await_ready`   | inherit from `suspend_always`
+| `await_resume`   | inherit from `suspend_always`
+| `await_suspend`   | Receive a handle from `co_await,` and store it
 
 ```c++
-// declaration code
-```
+using coroutine_task_t = std::experimental::coroutine_handle<void>;
 
-## Non-Member Functions
-
-### Some Keyword 2
-
-```c++
-// code comes here
-```
-
-## Helpers
-
-### Some Keyword 3
-
-```c++
-// code comes here
+class suspend_hook final : public std::experimental::suspend_always,
+                           public coroutine_task_t
+{
+  public:
+    void await_suspend(coroutine_task_t rh) noexcept
+    {
+        coroutine_task_t& coro = *this;
+        coro = std::move(rh); // update frame
+    }
+};
+static_assert(sizeof(suspend_hook) == sizeof(coroutine_task_t));
 ```
