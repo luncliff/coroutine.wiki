@@ -12,7 +12,7 @@ Receive `coroutine_handle<void>` from anonymous coroutine's `co_await`.
 
 ### Example
 
-  * [test/suspend/catch2_suspend.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend.cpp)
+  * [test/suspend/catch2_suspend_queue.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend_queue.cpp#L19)
 
 ## Key Interface
 

@@ -12,7 +12,7 @@ Interface to suspend coroutines and fetch them manually.
 
 ### Example
 
-  * [test/suspend/catch2_suspend_queue.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend_queue.cpp)
+  * [test/suspend/catch2_suspend_queue.cpp](https://github.com/luncliff/coroutine/blob/1.4/test/suspend/catch2_suspend_queue.cpp#L65)
 
 ## Key Interface
 
