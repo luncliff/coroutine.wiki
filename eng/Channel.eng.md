@@ -7,8 +7,8 @@ Coroutine based channel. This is a simplified form of [channel in The Go Languag
 ### See Also
 
   * [`<coroutine/frame.h>`](/luncliff/coroutine/wiki/Coroutine-Frame.eng) or `<experimental/coroutine>`
- - [Go Channel types](https://golang.org/ref/spec#Channel_types)
- - [CppCon 2016: John Bandela "Channels - An alternative to callbacks and futures"](https://www.youtube.com/watch?v=N3CkQu39j5I) 
+  * [Go Channel types](https://golang.org/ref/spec#Channel_types)
+  * [CppCon 2016: John Bandela "Channels - An alternative to callbacks and futures"](https://www.youtube.com/watch?v=N3CkQu39j5I) 
 
 ### Example
 

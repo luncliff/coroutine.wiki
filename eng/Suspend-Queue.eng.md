@@ -84,6 +84,39 @@ class suspend_queue final
 };
 ```
 
+To prevent infinite loop in `push`, it throws `std::runtime_error` when retry counter becomes 0. Therefore user have to implement consumer of `suspend_queue` to use `try_pop` in appropriate speed.
+
+```c++
+
+void suspend_queue::push(coroutine_task_t coro) noexcept(false)
+{
+    size_t retry_count = 5000;
+    message_t m{};
+
+    m.ptr = coro.address();
+    while (get_impl(this)->mq->post(m) == false)
+        if (--retry_count)
+            continue;
+        else
+            throw std::runtime_error{"can't push to suspend queue"};
+}
+```
+
+As its name shows, `try_pop` never blocks.
+
+```c++
+bool suspend_queue::try_pop(coroutine_task_t& coro) noexcept
+{
+    message_t m{};
+    if (get_impl(this)->mq->peek(m))
+    {
+        coro = coroutine_task_t::from_address(m.ptr);
+        return true;
+    }
+    return false;
+}
+```
+
 Simply, `wait` returns a reference to the queue so that `co_await` can enqueue the coroutine.
 
 ```c++

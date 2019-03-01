@@ -1,57 +1,30 @@
 
-> Socket I/O 함수들과 내부 구현에 대한 설명
+The document explains implementation of the socket I/O functions
 
-## Feature Note
+### See Also
 
-### User Code's Pattern
+* feature: Async Socket API
 
-1회의 입출력 처리를 수행하는 경우, 사용자는 라이브러리를 다음과 같이 사용하여야 한다.
-
-**라이브러리는 소켓 개체를 생성하는 함수를 제공하지 않는다**. 다만 제공받은 소켓 개체가 Non-block, Async 소켓일 것으로 기대하며, 그러한 경우에만 이하의 명세대로 동작한다.
+### Type Declarations
 
 ```c++
-auto user_io_coroutine(int64_t socket) -> some_return_type
-{
-    io_work_t work{};       // control block object
-    buffer_view_t buf{};    // { byte*, size_t }
-    endpoint_t remote{};
+#include <experimental/coroutine> // or <coroutine/frame.h>
+#include <gsl/gsl>
 
-    // this is the only allowed usage pattern
-    int64_t sz = co_await some_io_request(socket, remote, buf, work)
-    if(sz == -1)
-    {
-        auto errc = work.error();   // errc will be same value
-                                    // unless another request is made
-        // ...
-    }
-    // ...
-}
+using coroutine_task_t = std::experimental::coroutine_handle<void>;
+using buffer_view_t = gsl::span<gsl::byte>;
 
-auto example_io_polling(bool& all_io_finished)
-{
-    using namespace std::chrono_literals;
-    // ...
-    while (all_io_finished == false)
-        for (auto task : wait_io_tasks(10ms)) // timeout with <chrono>
-            task.resume();
-    // ...
-}
+union endpoint_t final {
+    sockaddr_storage    storage{};
+    sockaddr            addr;
+    sockaddr_in         in4;
+    sockaddr_in6        in6;
+};
 ```
 
-#### 1 I/O Reqeust == 1 Coroutine
+### Code generation from `co_await`
 
-각각의 I/O 처리 Coroutine은 Sequential한 (`user_io_coroutine`와 같은) 형태로 작성되며, 라이브러리는 I/O 처리가 완료된 요청들을 바탕으로 해당 요청에 관련된 Coroutine들을 반환한다.
-
-#### Continuation of I/O Request
-
-사용자는 자신이 생성한 모든 I/O Coroutine들의 종료를 확인할 때까지 반복적으로 `wait_io_tasks`를 사용해 확인할 수 있다. `wait_io_tasks`는 0개 이상의 Coroutine Handle을 반환한다.
-
-
-### `co_await`의 적용
-
-Coroutine Proposal에 근거해 `co_await`가 적용된 코드는 아래와 같은 형태일 것이라 기대된다.
-
-> **세부적인 코드는 Core Coroutine TS의 적용으로 인해 변경될 수 있다.**
+According to the coroutine proposal, code generation from `co_await` operator will be like the following
 
 ```c++
 auto user_io_coroutine(int64_t socket) -> some_return_type
@@ -80,54 +53,27 @@ auto user_io_coroutine(int64_t socket) -> some_return_type
 }
 ```
 
-결과적으로 위의 주석과 같이, 1회의 입출력에는 최대 4개의 함수가 관여한다.
+Eventually, 4 functions participate in each request.
 
-  1. I/O 요청 생성
-  2. I/O 요청 상태 검사
-  3. I/O 완료 시점까지 중단하기 위한 처리 수행
-  4. I/O 결과를 획득
+  1. I/O Request
+  2. I/O Progress Check
+  3. I/O Suspend
+  4. I/O Resume
 
-라이브러리 함수들의 호출 절차는 1~4 순서로 수행되어야만 하며, 이 호출 순서가 변경된 경우의 동작은 정의하지 않는다 (undefined). 
+The library functions works as expectd if and only if they are invoked in the order. The other case their behavior is undefined.
 
-## Overlapped I/O
+## [Winsock Overlapped I/O](https://github.com/luncliff/coroutine/blob/1.4/modules/windows/net.cpp)
 
-Windows API 에서는 Overlapped I/O + Completion Routine을 사용하여 구현되었다.
+Overlapped I/O + Completion Routine
 
 ### Expect & Ensures
 
-내부적으로 Winsock API 초기화와 해제를 수행하지 않는다. 사용자는 이 라이브러리를 사용하기에 앞서 `WSAStartup`를 호출하고, 더 이상 사용하지 않는 시점에는 `WSACleanup`을 호출해야 한다.
-
-```c++
-
-WSADATA wsa_data{};
-
-// global final action with GSL(Guideline Support Library)
-auto ensure_net_api_release = gsl::finally([]() noexcept {
-    // check and release
-    if (wsa_data.wVersion != 0)
-        ::WSACleanup();
-
-    wsa_data.wVersion = 0;
-});
-
-void load_network_api() noexcept(false)
-{
-    using namespace std;
-    if (wsa_data.wVersion) // already initialized
-        return;
-
-    // init version 2.2
-    if (::WSAStartup(MAKEWORD(2, 2), &wsa_data))
-    {
-        auto errc = WSAGetLastError();
-        throw system_error{errc, system_category(), "WSAStartup"};
-    }
-}
-```
+The library doesn't initialize/release Winsock API.  
+User code **must** invoke `WSAStartup` and `WSACleanup`.
 
 #### Socket
 
-라이브러리가 실행인자로 전달받는 소켓 개체는 비동기 입출력이 가능(`WSA_FLAG_OVERLAPPED`)해야 한다. 
+socket object for the argument must be `WSA_FLAG_OVERLAPPED` flagged.
 
 ```c++
 int64_t socket_create(const addrinfo& hint)
@@ -145,7 +91,7 @@ int64_t socket_create(const addrinfo& hint)
 }
 ```
 
-라이브러리는 사용중인 `SOCKET` 개체가 해제되는 경우, 아래와 같은 방법을 따른다고 전제한다.
+The library assumes that `SOCKET` will be destroyed like the following code.
 
 ```c++
 void socket_close(int64_t sd)
@@ -157,9 +103,9 @@ void socket_close(int64_t sd)
 
 #### Control Flow and Data
 
-각 인터페이스 함수들에 해당하는 시스템 함수 집합은 아래 표와 같다.
+The table shows all system calls that are used for each interface functions.
 
-| interface     | internal      |
+| Interface     | Internal      |
 |:--------------|:--------------|
 | `send_to`     | `WSASendTo`   |
 | `recv_from`   | `WSARecvFrom` |
@@ -167,7 +113,7 @@ void socket_close(int64_t sd)
 | `recv_stream` | `WSARecv`     |
 
 
-`io_work_t`는 `OVERLAPPED` 구조체를 포함한다.
+`io_work_t` containes [`OVERLAPPED` struct](https://docs.microsoft.com/en-us/windows/desktop/api/minwinbase/ns-minwinbase-_overlapped). 
 
 ```c++
 struct io_work_t : public OVERLAPPED
@@ -184,8 +130,18 @@ struct io_work_t : public OVERLAPPED
 };
 ```
 
-내부적으로 Completion Routine 호출을 사용하여 I/O Coroutine들을 재개(resume)하기 때문에,  
-Windows 구현에서 `wait_io_tasks`는 언제나 0개의 Coroutine Handle을 반환한다.
+Since it uses completion routine to resume I/O coroutines,  
+`wait_io_tasks` will always return 0 coroutine handle.
+
+```c++
+// file: <coroutine/net.h>
+
+// - Note
+//      This function is only non-windows platform.
+//      Over windows api, it always yields nothing.
+auto wait_io_tasks(std::chrono::nanoseconds timeout) noexcept(false)
+    -> enumerable<coroutine_task_t>;
+```
 
 ### Concurrent I/O control
 
@@ -196,7 +152,7 @@ Windows 구현에서 `wait_io_tasks`는 언제나 0개의 Coroutine Handle을 �
   
 #### Request
 
-실제 Request는 발생하지 않으며, 사용자가 전달한 실행인자(argument)들을 Winsock API에 맞게 변환하는 작업을 수행한다.
+The interface function converts given arguments to invoke Winsock API.
 
 ```c++
 auto send_to(uint64_t sd, const sockaddr_in6& remote, buffer_view_t buffer,
@@ -217,7 +173,7 @@ auto send_to(uint64_t sd, const sockaddr_in6& remote, buffer_view_t buffer,
 
 #### Progress Check
 
-다른 플랫폼과 달리 언제나 Suspend 절차로 연결된다.
+Always leads to suspend procedure.
 
 ```c++
 bool io_work_t::ready() const noexcept
@@ -228,7 +184,7 @@ bool io_work_t::ready() const noexcept
 
 #### Suspend
 
-Coroutine Handle이 생성된 이후에 I/O 요청을 발생시킨다. 현재 버전에서는 단순한 사용자 코드를 강제하기 위해서 Scatter/Gather를 지원하지 않는다.
+Actual request comes after `coroutine_handle` is forwarded.
 
 ```c++
 void io_send_to::suspend(coroutine_task_t rh) noexcept(false)
@@ -259,7 +215,7 @@ int64_t io_send_to::resume() noexcept
 
 #### Resume (by Completion Routine)
 
-I/O가 완료된 이후, 해당 I/O Coroutine은 Completion Routine에 의해서 resume된다. resume 하기에 앞서 필요한 정보는 io_work로 전달된다.
+Completion routine resumes its coroutine frame. `io_work` works as a receiver for the operation results.
 
 ```c++
 void CALLBACK onWorkDone(DWORD errc, DWORD sz,
@@ -276,22 +232,22 @@ void CALLBACK onWorkDone(DWORD errc, DWORD sz,
 }
 ```
 
-> 보통의 경우 `Internal, InternalHigh`는 `errc`, `sz`와 동일한 값을 가지고 있다. 다만 이를 Completion Routine에서 확실히 할 뿐이다. (x64 기준)
+In general(x64), `Internal` and `InternalHigh` already have same value with `errc`, `sz`. The routine just ensures it.
 
 ### Limitations
 
-현재 버전에서 라이브러리는 진행중인 I/O에 대한 cancel 처리를 지원하지 않는다.
+Current version doesn't provide interface for I/O cancel.
 
 
-## Epoll
+## [Epoll](https://github.com/luncliff/coroutine/blob/1.4/modules/linux/net.cpp)
 
-Linux API 에서는 Epoll을 사용하여 구현되었다.
+For Linux platform, it uses `epoll`.
 
 ### Expect & Ensures
 
 #### Socket
 
-라이브러리가 실행인자로 전달받는 소켓 개체는 비동기 입출력(`O_NONBLOCK`)이 가능해야 한다. 
+Socket object for the argument must be `O_NONBLOCK` flagged.
 
 ```c++
 int64_t socket_create(const addrinfo& hint)
@@ -311,7 +267,7 @@ void socket_set_option_nonblock(int64_t sd)
 }
 ```
 
-라이브러리는 사용중인 `socket` 개체가 해제되는 경우, 아래와 같은 방법을 따른다고 전제한다.
+The library assumes that all socket descriptors will be destroyed like the following code.
 
 ```c++
 void socket_close(int64_t sd)
@@ -323,9 +279,9 @@ void socket_close(int64_t sd)
 
 #### Control Flow and Data
 
-각 인터페이스 함수들에 해당하는 시스템 함수 집합은 아래 표와 같다.
+The table shows all system calls that are used for each interface functions.
 
-| interface         | internal                                  |
+| Interface         | Internal                                  |
 |:------------------|:------------------------------------------|
 | `send_to`         | `epoll_ctl`, `sendto`                     |
 | `recv_from`       | `epoll_ctl`, `recvfrom`                   |
@@ -342,7 +298,7 @@ void socket_close(int64_t sd)
 
 #### Request 
 
-이 과정은 Windows, MacOS 구현과 동일한 방법을 사용한다.
+This step works just like Winsock based implementation.
 
 ```c++
 auto recv_from(uint64_t sd, sockaddr_in6& remote, buffer_view_t buffer,
@@ -358,8 +314,7 @@ auto recv_from(uint64_t sd, sockaddr_in6& remote, buffer_view_t buffer,
 
 #### Progress Check
 
-현재는 매 요청마다 `fcntl`을 사용해 non blocking을 검사하는 방법을 사용하고 있다.
-이는 사용자 실수에 의해 blocking socket이 전달된 경우에 대응하기 위함이며, 이 경우 suspend를 사용하지 않으므로 epoll 인터페이스를 거치지 않도록 설계되었다.
+`fcntl` checks the socket's flag for non blocking. If the socket is not flagged non-block, `co_await` will bypass the suspend step(which uses `epoll`) and it will directed to blocking I/O.
 
 ```c++
 bool io_work_t::ready() const noexcept
@@ -369,16 +324,15 @@ bool io_work_t::ready() const noexcept
     if (fcntl(sd, F_GETFL, 0) & O_NONBLOCK)
         return false;
 
-    // not configured. return true
-    // and bypass the epoll
+    // not configured. return true and bypass the epoll
     return true;
 }
 ```
 
 #### Suspend
 
-Non blocking socket에 대한 I/O 요청이 suspend를 수행하면, 이후 resume을 위한 Coroutine Handle은 user data로써 epoll에 전달된다.
-현재 진행중인 `recv`가 있을 때 추가적인 `recv` 요청이 발생한 경우, 라이브러리는 **진행중인 I/O에 대한 cancel 요청을 수행하지 않는다**.
+`coroutine_handle` becomes user data of epoll event.  
+However, **if there is a pending `recv`, another `recv` request won't cancel the previous one**. Therefore user have to be cautious about managing pending operations for the socket.
 
 ```c++
 struct event_data_t
@@ -438,21 +392,23 @@ auto wait_io_tasks(nanoseconds timeout) noexcept(false)
 
 ### Limitations
 
-현재 버전에서 라이브러리는 진행중인 I/O에 대한 cancel 처리를 지원하지 않는다.
+Current version doesn't provide interface for I/O cancel.
 
-## Kqueue
+## [Kqueue](https://github.com/luncliff/coroutine/blob/1.4/modules/darwin/net.cpp)
+
+For Mac OS(Darwin) platform, it uses `kqueue`.
 
 ### Expect & Ensures
 
 #### Socket
 
-Socket에 대한 기대사항은 Epoll 기반 구현과 동일하다.
+All expectations for socket object are same with [epoll based implementation]().
 
 #### Control Flow and Data
 
 각 인터페이스 함수들에 해당하는 시스템 함수 집합은 아래 표와 같다.
 
-| interface         | internal                          |
+| Interface         | Internal                          |
 |:------------------|:----------------------------------|
 | `send_to`         | `kevent64`, `sendto`              |
 | `recv_from`       | `kevent64`, `recvfrom`            |
@@ -588,4 +544,4 @@ int64_t io_send::resume() noexcept
 
 ### Limitations
 
-현재 버전에서 라이브러리는 진행중인 I/O에 대한 cancel 처리를 지원하지 않는다.
+Current version doesn't provide interface for I/O cancel.
