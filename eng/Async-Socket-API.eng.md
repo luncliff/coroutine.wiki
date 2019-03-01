@@ -6,7 +6,7 @@ The document explains how to use async socket I/O functions.
 
 ### See Also
 
-  * note: [Feature Implementation Note]()
+  * note: [Feature Implementation Note](https://github.com/luncliff/coroutine/wiki/Async-Socket-Implementation-Note.eng)
   * impl: [Winsock Overlapped I/O](https://github.com/luncliff/coroutine/blob/1.4/modules/windows/net.cpp)
   * impl: [`epoll`](https://github.com/luncliff/coroutine/blob/1.4/modules/linux/net.cpp)
   * impl: [`kqueue`](https://github.com/luncliff/coroutine/blob/1.4/modules/darwin/net.cpp)
