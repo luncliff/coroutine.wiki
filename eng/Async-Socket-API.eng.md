@@ -83,64 +83,119 @@ Current version doesn't use scatter/gather operation.
 
 ## Examples
 
+  * `wait_io_tasks`
   * `send_to`
   * `recv_from`
   * `send_stream`
   * `recv_stream`
 
+### [Waiting I/O coroutines](https://github.com/luncliff/coroutine/blob/1.4/test/net/catch2_socket_echo_tcp.cpp#L102)
+
+The library header declares `constexpr` variable to check underlying API.
+Since winsock implementation resumes I/O coroutines automatically. However, user must have some method to detect all coroutines are finished. [`wait_group`](https://github.com/luncliff/coroutine/wiki/Wait-Group.eng) can be one of the way.
+
+```c++
+void wait_example()
+{
+  if constexpr (is_winsock == false)
+  {
+    // unlike windows api, we have to resume tasks manually
+    // the library doesn't guarantee they will be fetched at once
+    // so user have to repeat enough to finish all i/o tasks
+    auto count = 30;
+    while (count--)
+    {
+      for (auto task : wait_io_tasks(10ms))
+        task.resume();
+    }
+  }
+}
+```
+
 ### Sending to a specific endpoint
 
-```c++
-// some example code comes...
-```
-
-desctiption about the code
+The following code shows how `send_to` can be used.
 
 ```c++
-// some example code comes...
-```
+auto coro_send_dgram(int64_t sd, const sockaddr_in& remote, int64_t& ssz) -> return_ignore
+{
+    using gsl::byte;
 
-desctiption about the code
+    io_work_t work{};
+    array<byte, 782> storage{};
+
+    ssz = co_await send_to(sd, remote, storage, work);
+    if (auto errc = work.error())
+    {
+        CAPTURE(errc);
+        FAIL(std::system_category().message(errc));
+    }
+    REQUIRE(ssz == storage.size());
+}
+```
 
 ### Receiving a packet
 
-```c++
-// some example code comes...
-```
-
-desctiption about the code
+The following code shows how `recv_from` can be used.
 
 ```c++
-// some example code comes...
+auto coro_recv_dgram(int64_t sd, sockaddr_in& remote, int64_t& rsz) -> return_ignore
+{
+    using gsl::byte;
+
+    io_work_t work{};
+    array<byte, 1253> storage{};
+
+    rsz = co_await recv_from(sd, remote, storage, work);
+    if (auto errc = work.error())
+    {
+        CAPTURE(errc);
+        FAIL(std::system_category().message(errc));
+    }
+    REQUIRE(rsz > 0);
+}
 ```
-
-desctiption about the code
-
 
 ### Sending to the connected peer
 
-```c++
-// some example code comes...
-```
-
-desctiption about the code
+The following code shows how `send_stream` can be used.
 
 ```c++
-// some example code comes...
-```
+auto coro_send_stream(int64_t sd, int64_t& ssz) -> return_ignore
+{
+    using gsl::byte;
 
-desctiption about the code
+    io_work_t work{};
+    array<byte, 1523> storage{};
+
+    ssz = co_await send_stream(sd, storage, 0, work);
+    if (auto errc = work.error())
+    {
+        CAPTURE(errc);
+        FAIL(std::system_category().message(errc));
+    }
+    REQUIRE(ssz > 0);
+}
+```
 
 ### Receiving from the connected peer
 
-```c++
-// some example code comes...
-```
-
-desctiption about the code
+The following code shows how `recv_stream` can be used.
 
 ```c++
-// some example code comes...
-```
+auto coro_recv_stream(int64_t sd, int64_t& rsz) -> return_ignore
+{
+    using gsl::byte;
 
-desctiption about the code
+    io_work_t work{};
+    array<byte, 2000> storage{};
+
+    rsz = co_await recv_stream(sd, storage, 0, work);
+    if (auto errc = work.error())
+    {
+        CAPTURE(errc);
+        FAIL(std::system_category().message(errc));
+    }
+    REQUIRE(rsz > 0);
+}
+``
