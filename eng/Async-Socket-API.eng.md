@@ -6,9 +6,14 @@ The document explains how to use async socket I/O functions.
 
 ### See Also
 
-  * impl: [Windows Socket API]()
-  * impl: [`epoll`]()
-  * impl: [`kqueue`]()
+  * impl: [Windows Socket API](https://github.com/luncliff/coroutine/blob/1.4/modules/windows/net.cpp)
+  * impl: [`epoll`](https://github.com/luncliff/coroutine/blob/1.4/modules/linux/net.cpp)
+  * impl: [`kqueue`](https://github.com/luncliff/coroutine/blob/1.4/modules/darwin/net.cpp)
+
+### Example
+
+  * [test/net/catch2_socket_echo_tcp.cpp](/luncliff/coroutine/blob/1.4/test/net/catch2_socket_echo_tcp.cpp)
+  * [test/net/vs_socket_echo_udp.cpp](/luncliff/coroutine/blob/1.4/test/net/vs_socket_echo_udp.cpp)
 
 ## Overview
 

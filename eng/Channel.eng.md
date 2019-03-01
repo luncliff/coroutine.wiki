@@ -7,6 +7,8 @@ Coroutine based channel. This is a simplified form of [channel in The Go Languag
 ### See Also
 
   * [`<coroutine/frame.h>`](/luncliff/coroutine/wiki/Coroutine-Frame.eng) or `<experimental/coroutine>`
+ - [Go Channel types](https://golang.org/ref/spec#Channel_types)
+ - [CppCon 2016: John Bandela "Channels - An alternative to callbacks and futures"](https://www.youtube.com/watch?v=N3CkQu39j5I) 
 
 ### Example
 
@@ -54,7 +56,9 @@ class channel final : internal::list<reader<T, Lockable>>,
 };
 ```
 
-Channel guarantees coverage of all reader/writer coroutines in its list.
+Channel guarantees coverage of all reader/writer coroutines in its list. When a `writer` found its `reader`, or vice versa, it resumes the other's routine and then proceeds its flow. 
+
+When `reader` can't be matched with a `writer`, it attaches itself in `channel` just before `suspend`. In the same way, `writer` attaches itself if it couldn't find `reader`. 
 
 ### Template Parameters
 
@@ -195,6 +199,8 @@ class reader final
 | `await_suspend`   | Start waiting in the channel's reader list
 | `await_resume`   | Resumes both `writer` and ifself when the read was successful. Returned tuple containes `false` if the channel is going to be destroyed(closed).
 
+![Fig: Reader-Writer Resume](/luncliff/coroutine/wiki/images/Channel.Reader.png)  
+
 ### Writer
 
 The type supports move operation, but it is unecessary in general.
@@ -241,3 +247,5 @@ class writer final
 | `await_suspend`   | Start waiting in the channel's writer list
 | `await_resume`   | Resumes both `reader` and ifself the write was successful. Return `false` if the channel is going to be destroyed(closed). 
 
+
+![Fig: Writer-Reader Resume](/luncliff/coroutine/wiki/images/Channel.Writer.png)  
