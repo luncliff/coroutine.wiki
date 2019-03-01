@@ -373,7 +373,7 @@ void io_recv_from::suspend(coroutine_task_t rh) noexcept(false)
 
 #### Polling and Resume
 
-epoll 인터페이스를 사용하는 경우, file에 하나의 event(즉, data)만을 binding 할 수 있기 때문에 `send`, `send_to`를 위한 inbound와 `recv`, `recv_from`을 위한 outbound를 구분하여 polling을 수행한다.
+Since only 1 event can be bound for a file descriptor, the implementation separates inbound and outbound. `send`, `send_to` uses inbound and `recv`, `recv_from` uses the other. `wait_io_tasks` function polls both like the following code.
 
 ```c++
 event_data_t inbound{}, outbound{};
@@ -406,7 +406,7 @@ All expectations for socket object are same with [epoll based implementation]().
 
 #### Control Flow and Data
 
-각 인터페이스 함수들에 해당하는 시스템 함수 집합은 아래 표와 같다.
+The table shows all system calls that are used for each interface functions.
 
 | Interface         | Internal                          |
 |:------------------|:----------------------------------|
@@ -425,7 +425,7 @@ All expectations for socket object are same with [epoll based implementation]().
 
 #### Request 
 
-argument copy(packing)
+It performs argument copy(packing)
 
 ```c++
 auto send_stream(uint64_t sd, buffer_view_t buffer, uint32_t flag,
@@ -442,7 +442,7 @@ auto send_stream(uint64_t sd, buffer_view_t buffer, uint32_t flag,
 
 #### Progress Check
 
-이 구현은 Linux의 epoll과 동일하다. 사용자의 실수로 blocking socket이 전달된 경우에 kqueue 인터페이스를 사용하지 않는다.
+The implementation equals to the case of `epoll`. If the socket is not `O_NONBLOCK` flagged, it won't use kqueue API.
 
 ```c++
 bool io_work_t::ready() const noexcept
@@ -465,7 +465,8 @@ uint32_t io_work_t::error() const noexcept
 
 #### Suspend
 
-Coroutine Handle을 사용자 데이터로 하지 않고 `io_work`를 전달한다. I/O 요청은 1회성으로 전달된다.
+Every requests will be one shot requests.  
+Unlike `epoll` based implementation, it uses `io_work` for user data.
 
 ```c++
 void io_send::suspend(coroutine_task_t rh) noexcept(false)
@@ -491,7 +492,7 @@ void io_send::suspend(coroutine_task_t rh) noexcept(false)
 
 #### Polling and Resume
 
-`wait_io_tasks`는 단순히 `kevent64`에서 반환한 사용자 데이터(`io_work`)에 저장된 Coroutine Handle들을 차례로 가져온다. 현재는 `kevent64`에서 제공하는 추가 정보를 전달하지 않고, 전달하기 위한 수 있는 구조만을 유지한다.
+`wait_io_tasks` yields iterates `kevent64` list. Each of their user data(`io_work`) holds `coroutine_handle`, so the functuon yields them one by one. Current version doesn't use additional information in `kevent64`, but the structure will be maintained to deliver it on demand.
 
 ```c++
 struct kqueue_data_t
@@ -530,7 +531,7 @@ auto wait_io_tasks(nanoseconds timeout) noexcept(false)
 }
 ```
 
-사용자 코드에서 resume이 호출된 후 실제 I/O 결과 획득이 발생한다.
+resume operations perform actual i/o request and acquire its result.
 
 ```c++
 int64_t io_send::resume() noexcept
