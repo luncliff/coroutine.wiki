@@ -11,7 +11,7 @@ The document explains how to use async socket I/O functions.
   * impl: [`epoll`](https://github.com/luncliff/coroutine/blob/1.4/modules/linux/net.cpp)
   * impl: [`kqueue`](https://github.com/luncliff/coroutine/blob/1.4/modules/darwin/net.cpp)
 
-### Example
+### [Example](https://github.com/luncliff/coroutine/tree/1.4/test/net)
 
   * [test/net/catch2_socket_echo_tcp.cpp](/luncliff/coroutine/blob/1.4/test/net/catch2_socket_echo_tcp.cpp)
   * [test/net/vs_socket_echo_udp.cpp](/luncliff/coroutine/blob/1.4/test/net/vs_socket_echo_udp.cpp)
@@ -81,7 +81,7 @@ auto example_io_polling(bool& all_io_finished)
 
 Current version doesn't use scatter/gather operation.
 
-## Examples
+## [Examples](https://github.com/luncliff/coroutine/tree/1.4/test/net)
 
   * `wait_io_tasks`
   * `send_to`
