@@ -1,8 +1,4 @@
 
-```c++
-// how to include/import
-```
-
 Short description about the document
 
 ### See Also
@@ -17,7 +13,7 @@ Short description about the document
   * link to test codes
   * link to test codes
 
-## Key Interface
+## Interface
 
 Interface summary for the types in the header file
 
@@ -75,3 +71,39 @@ Parameter description if it is a template class
 ```c++
 // code comes here
 ```
+
+## How to use
+
+Description about the usage
+
+### Remarks
+
+some remark for the usage
+
+### Purpose A
+
+```c++
+// some example code comes...
+```
+
+desctiption about the code
+
+```c++
+// some example code comes...
+```
+
+desctiption about the code
+
+### Purpose B
+
+```c++
+// some example code comes...
+```
+
+desctiption about the code
+
+```c++
+// some example code comes...
+```
+
+desctiption about the code

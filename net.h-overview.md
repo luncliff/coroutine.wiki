@@ -1,20 +1,16 @@
-```c++
-#include <coroutine/net.h>
-```
+
+> This document is under progress ...
 
 The document explains how to use async socket I/O functions.
 
 ### See Also
 
-  * note: [Feature Implementation Note](https://github.com/luncliff/coroutine/wiki/Async-Socket-Implementation-Note.eng)
-  * impl: [Winsock Overlapped I/O](https://github.com/luncliff/coroutine/blob/1.4/modules/windows/net.cpp)
-  * impl: [`epoll`](https://github.com/luncliff/coroutine/blob/1.4/modules/linux/net.cpp)
-  * impl: [`kqueue`](https://github.com/luncliff/coroutine/blob/1.4/modules/darwin/net.cpp)
+* CppCon 2017 : Gor Nishanov "Naked coroutines live(with networking)"
 
-### [Example](https://github.com/luncliff/coroutine/tree/1.4/test/net)
+### Example
 
-  * [test/net/catch2_socket_echo_tcp.cpp](/luncliff/coroutine/blob/1.4/test/net/catch2_socket_echo_tcp.cpp)
-  * [test/net/vs_socket_echo_udp.cpp](/luncliff/coroutine/blob/1.4/test/net/vs_socket_echo_udp.cpp)
+* [test/net/catch2_socket_echo_tcp.cpp](/luncliff/coroutine/blob/1.4/test/net/catch2_socket_echo_tcp.cpp)
+* [test/net/vs_socket_echo_udp.cpp](/luncliff/coroutine/blob/1.4/test/net/vs_socket_echo_udp.cpp)
 
 ## Overview
 
@@ -199,3 +195,62 @@ auto coro_recv_stream(int64_t sd, int64_t& rsz) -> return_ignore
     REQUIRE(rsz > 0);
 }
 ``
+
+
+
+### Type Declarations
+
+```c++
+#include <experimental/coroutine> // or <coroutine/frame.h>
+#include <gsl/gsl>
+
+using coroutine_task_t = std::experimental::coroutine_handle<void>;
+using buffer_view_t = gsl::span<gsl::byte>;
+
+union endpoint_t final {
+    sockaddr_storage    storage{};
+    sockaddr            addr;
+    sockaddr_in         in4;
+    sockaddr_in6        in6;
+};
+```
+
+### Code generation from `co_await`
+
+According to the coroutine proposal, code generation from `co_await` operator will be like the following
+
+```c++
+auto user_io_coroutine(int64_t socket) -> some_return_type
+{
+    io_work_t work{};       // control block object
+    buffer_view_t buf{};    // { byte*, size_t }
+    endpoint_t remote{};
+
+    // 1. make i/o request
+    auto& op = some_io_request(socket, remote, buf, work);
+    // 2. operation result is available?
+    if(op.ready() == false) 
+    {
+        op.suspend();   // 3. prepare suspension
+        // ---- suspend point ----
+    }
+    // ---- resumed after i/o processing ----
+
+    int64_t sz = op.resume();   // 4. i/o result is now available
+    if(sz == -1)
+    {
+        auto errc = work.error();   // errc can be fetched multiple times
+                                    // unless another request is made
+        // ...
+    }
+}
+```
+
+Eventually, 4 functions participate in each request.
+
+  1. I/O Request
+  2. I/O Progress Check
+  3. I/O Suspend
+  4. I/O Resume
+
+The library functions works as expectd if and only if they are invoked in the order. The other case their behavior is undefined.

@@ -3,13 +3,31 @@
 #include <coroutine/frame.h>
 ```
 
-The header file is an adapter to support coroutine frame difference between compilers (For now, MSVC and Clang). **The file is replacable with `<experimental/coroutine>`**.
+The header file is an adapter to support coroutine frame's difference between compilers. 
+(For now, MSVC and Clang). The file imports `<experimental/coroutine>`.
+
+```c++
+// <coroutine> header build issue handling
+#if defined(__clang__) && defined(_MSC_VER)
+// case: clang-cl, VC++
+//    Use this library's implementation ...
+#else
+// case: msvc, VC++
+// case: clang, libc++
+#  if __has_include(<coroutine>) 
+#    include <coroutine> // C++ 20 standard
+#  elif __has_include(<experimental/coroutine>) 
+#    include <experimental/coroutine>  // C++ 17 experimetal
+#  endif
+#endif
+// ...
+```
 
 Some helper types, functions, and the templace class `coroutine_handle<T>` are defined in `std::experimental` namespace.
 
 ### See Also
 
-  * `<experimental/coroutine>` in libc++ 7.0
+  * `<experimental/coroutine>` in libc++ 7 or later
   * `<experimental/resumable>` in VC++
 
 ## Key Interface
@@ -208,12 +226,13 @@ static_assert(aligned_size_v<clang_frame_prefix> == 16);
 
 ### Coroutine Traits
 
-The file containes types for compilers' coroutine generation.
+The file containes types for compilers' coroutine generation.  
+However, unlike libc++ or VC++, the type doesn't allow SFINAE for now.
 
 ```c++
 namespace std::experimental
 {
-    // traits to enforce promise_type
+    // traits to enforce member `promise_type`
     template <typename ReturnType, typename... Args>
     struct coroutine_traits
     {
