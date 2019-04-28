@@ -1,7 +1,11 @@
 
 * Version: [1.4.2](https://github.com/luncliff/coroutine/tree/1.4.2), [Release Note](https://github.com/luncliff/coroutine/releases/tag/1.4.2)
 
-Notice that the version it is **not compatible** with previous versions
+Notice that the version it is **not compatible** with previous versions.
+
+**I'm working on this wiki!**  
+If you have opinion for these docs, please create an issue and claim your idea. 
+Let me hear you and write more helpful contents. :D
 
 ## Deveoper Notes
 
@@ -19,10 +23,9 @@ With WandBox and Compiler Explorer
 * [switching threads](/luncliff/coroutine/wiki/example-switching-threads)
 * [`promise_type::await_transform`](/luncliff/coroutine/wiki/example-await_transform)
 
-## Library Features
-
+## Following The C++ Standard
 ```c++
-namespace coro
+namespace std::experimental
 ```
 
 ### Coroutine Handle
@@ -34,6 +37,13 @@ namespace coro
   * [Frame prefix](/luncliff/coroutine/wiki/frame.h-compiler_specific)
 * [`coroutine_traits<R, P...>`](/luncliff/coroutine/wiki/frame.h-coroutine_traits)
 * [`suspend_never` and `suspend_always`](/luncliff/coroutine/wiki/frame.h-suspend_types)
+
+
+## Library Features
+
+```c++
+namespace coro
+```
 
 ### Function Return Type
 ```c++

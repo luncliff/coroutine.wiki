@@ -1,6 +1,4 @@
 
-Short description about the document
-
 ### See Also
 
 * CppCon 2016 : Kenny Kerr & James McNellis "Putting Coroutines to Work with the Windows Runtime"
@@ -15,7 +13,7 @@ Short description about the document
 
 Change current coroutine's processor to background thread in thread pool.
 
-### Example Code
+### Example
 
 ```c++
 using namespace concrt;
