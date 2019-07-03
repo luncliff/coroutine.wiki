@@ -1,3 +1,5 @@
+# Example: `await_transform` function of the `promise_type`
+
 Example code for `await_transform`.
 
 The code can be compiled with MSVC (v141) and Clang (6.0 or later).  
