@@ -1,45 +1,66 @@
 
-Coroutine based channel. This is a simplified form of [channel in The Go Language](https://gobyexample.com/channels)
+# Overview: Coroutine based channel
+
+This is a simplified form of [channel in The Go Language](https://gobyexample.com/channels). Just like this library, several C++ coroutine libraries already has their own implementation of the concept.
+
+So it might be redundant to have another implementation in this repositoty, but this is one of the very first type I've wrote after the feature becomes available. 
+Debugging its examples will help you to enhance understanding of the coroutine and which trick can be possible.
 
 ### See Also
 
 * [Go Channel types](https://golang.org/ref/spec#Channel_types)
+    * [A Tour of Go: Channels](https://tour.golang.org/concurrency/2)
 * [CppCon 2016: John Bandela "Channels - An alternative to callbacks and futures"](https://www.youtube.com/watch?v=N3CkQu39j5I) 
+
+If you're first with the concept, I strongly recommend you to see the talk above 
+even though I've implemented it in a different way. 
 
 ### Example
 
-* [test/vs_channel.cpp](https://github.com/luncliff/coroutine/blob/1.4.2/test/vs_channel.cpp)
+* [test/channel_read_write_nolock.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_write_nolock.cpp)
+* [test/channel_write_read_nolock.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_read_nolock.cpp)
+* [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_fail_after_close.cpp)
+* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_fail_after_close.cpp)
 
-## Channel with a lockable
+## Channel with a [`Lockable`](https://en.cppreference.com/w/cpp/named_req/Lockable)
 
-The type doesn't suppor copy/move. User should provide appropriate lockable type for its own context.
+When `channel<T>` is used, which means that `bypass_lock` is used, channel doesn't care about the race condition (NOT MT-safe).
+Therefore, user have to provide an appropriate Lockable type and instance if it must be MT-safe
+
+As a result, **the type doesn't support copy/move** since typically those operations are unavailable for Lockable objects.
 
 ```c++
 namespace coro 
 {
-// Coroutine based channel. User have to provide appropriate lockable
+//
+// The channel is a stream of values.
+// `channel<T>` isn't MT-safe (using `bypass_lock`).
+// 
 template <typename T, typename M = bypass_lock>
-class channel; // by default, channel doesn't care about the race condition
-               // allow `channel<T>` declaration
+class channel;
+
+// There are some helper types which implements the operations
+
 template <typename T, typename M>
 class reader;
 template <typename T, typename M>
 class writer;
+
 } // namespace coro
 ```
 
-Channel guarantees coverage of all reader/writer coroutines in its list. When a [`writer`](/luncliff/coroutine/wiki/channel.hpp-read_write) found its [`reader`](/luncliff/coroutine/wiki/channel.hpp-read_write), or vice versa, it resumes the other's routine and then proceeds its flow. 
+Channel guarantees coverage of all reader/writer coroutines in its list. When a [`writer`](./channel-read_write.md) found its [`reader`](./channel-read_write.md), or vice versa, it resumes the other's routine and then proceeds its flow. 
 
 When `reader` can't be matched with a `writer`, it attaches itself in `channel` just before `suspend`. In the same way, `writer` attaches itself if it couldn't find `reader`. 
 
 ### Template Parameters
 
-* `T`: an element type to deliver between reader/writer coroutines
-* `M`: [a basic lockable type](https://en.cppreference.com/w/cpp/named_req/BasicLockable)
+* `T`: An element type to deliver between reader/writer coroutines
+* `M`: **Must** be [a `BasicLockable` type](https://en.cppreference.com/w/cpp/named_req/BasicLockable)
 
 ### Default Operations
 
-The type can't be copied/moved.
+As mentioned above, the type can't be copied/moved.
 
 ```c++
 template <typename T, typename M>
@@ -56,7 +77,9 @@ class channel final
 };    
 ```
 
-**Notice that its destructor throws exception**. In the destructor, the channel resumes its coroutines. the destructor throws if and only if one of the resumed coroutines throw an exception.
+**Notice that its destructor throws exception**. 
+In the destructor, the channel resumes its pending coroutines. 
+The destructor throws if (and only if) one of the resumed coroutines throws an exception.
 
 ### Member Variables
 
