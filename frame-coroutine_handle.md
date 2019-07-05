@@ -1,16 +1,21 @@
 
-> This document is under progress...
-
 ### See Also
 
 * [n4736](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
 * `<experimental/coroutine>` in VC++
 * `<experimental/coroutine>` in libc++ 7 or later
 
-## Coroutine Handle
+### Library Issues
+
+* https://github.com/luncliff/coroutine/issues/23
+
+## Coroutine Handle (Standard)
+
+> ToDo: Summarize the standard docs
+
+## Coroutine Handle (Custom)
 
 Defines the templace class `coroutine_handle<T>` in `std::experimental` namespace.
-
 
 ```c++
 namespace std::experimental
@@ -18,30 +23,6 @@ namespace std::experimental
     template <typename PromiseType = void>
     class coroutine_handle;
 }
-```
-
-### Remarks
-
-#### Working with existing definitions
-
-The header file `<coroutine/frame.h>` is an adapter to support coroutine frame's difference between compilers. 
-(For now, MSVC and Clang). The file imports `<experimental/coroutine>`.
-
-```c++
-// <coroutine> header build issue handling
-#if defined(__clang__) && defined(_MSC_VER)
-// case: clang-cl, VC++
-//    Use this library's implementation ...
-#else
-// case: msvc, VC++
-// case: clang, libc++
-#  if __has_include(<coroutine>) 
-#    include <coroutine> // C++ 20 standard
-#  elif __has_include(<experimental/coroutine>) 
-#    include <experimental/coroutine>  // C++ 17 experimetal
-#  endif
-#endif
-// ...
 ```
 
 ### Template Parameters
@@ -77,7 +58,7 @@ namespace std::experimental
 
 ### With Void
 
-Mostly the type will be used with `void` as its promise type. In the case, its member functions are like the following table.
+Mostly the type will be used with `void` as its promise type(`coroutine_handle<void>`). In the case, its member functions are like the following table.
 
 | Function | Description    |
 |:-----|:-----|

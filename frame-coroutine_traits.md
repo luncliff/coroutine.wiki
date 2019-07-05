@@ -1,13 +1,11 @@
 
-> This document is under progress...
+This document covers `coroutine_traits<R, P...>`.
 
-This document explains usage of `coroutine_traits<R, P...>`.
+## Coroutine Traits (Standard)
 
-### See Also
+> TBA
 
-* [n4736](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
-
-### Coroutine Traits
+## Coroutine Traits (Custom)
 
 Unlike libc++ or VC++, current version doesn't allow SFINAE.
 

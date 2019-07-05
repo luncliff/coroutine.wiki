@@ -1,6 +1,4 @@
 
-> This document is under progress...
-
 This document covers compiler specific issues.
 
 ### See Also
