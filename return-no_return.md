@@ -1,10 +1,9 @@
 
-`void` return type for coroutine
+`void` return type for the coroutine function
 
 ### See Also
 
-* [n4736](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
-  * Coroutine Promise Requirements
+* [Coroutine Promise Requirements](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
 
 ### Example
 

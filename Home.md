@@ -36,23 +36,21 @@ using namespace std::experimental;
 
 ### [Return Types For The Coroutine Functions](./return-overview.md)
 
+Pre-defined return types with this library's namespace, `coro`.
+
 ```c++
 #include <coroutine/return.h>
 using namespace coro;
 ```
 
-* [`no_return`](./return-no_return.md)
-* [`frame`](./return-frame.md)
-
 ### [Yield](./yield-overview.md)
+
+All types for `co_yield` operator are placed here.
 
 ```c++
 #include <coroutine/yield.hpp>
 using namespace coro;
 ```
-
-* [`enumerable<T>`](./yield-enumerable.md)
-* [`sequence<T>`](./yield-sequence.md)
 
 ### [Network I/O](./net-overview.md)
 
@@ -71,6 +69,8 @@ using namespace gsl;
     * [KQueue](./net-implementation-kqueue.md)
 
 ### [Channel](./channel-overview.md)
+
+Have you ever used the Go language? or heard about the CSP(Communicating Sequential Processes)?
 
 ```c++
 #include <coroutine/channel.hpp>

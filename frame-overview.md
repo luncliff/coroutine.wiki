@@ -1,4 +1,20 @@
 
+```c++
+#include <coroutine/frame.h>
+using namespace std::experimental;
+```
+
+## References
+
+* http://open-std.org/JTC1/SC22/WG21/docs/papers/2017/p0664r0.html
+
+>
+> ToDo
+>
+> - organize list in [this issue](https://github.com/luncliff/coroutine/issues/22)
+> - add list for the latest ones
+>
+
 ## Background
 
 C++ Coroutine is **so compiler specific** that we can't compile VC++'s `<experimental/coroutine>` with Clang compiler, and vice versa.
@@ -44,7 +60,7 @@ If you're really curious, read the file and please review my approach. :)
 
 ## Contents
 
-I'm going to cover the following things in this section.  
+I'm going to cover both the standard and my implementation in this section.  
 You can think these items are the supplement of [https://en.cppreference.com/w/cpp](https://en.cppreference.com/w/cpp).
 
 ```c++
@@ -57,13 +73,3 @@ using namespace std::experimental;
 * [`suspend_never` and `suspend_always`](./frame-suspend_types.md)
 * [Note: Compiler Specific Issues](./frame-compiler_specific.md)
 
-## References
-
-* http://open-std.org/JTC1/SC22/WG21/docs/papers/2017/p0664r0.html
-
->
-> ToDo
->
-> - organize list in [this issue](https://github.com/luncliff/coroutine/issues/22)
-> - add list for the latest ones
->

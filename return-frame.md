@@ -1,10 +1,9 @@
 
-Coroutine function returns an object for first suspend or first return.
+Coroutine function returns its frame for **first suspend** or **first return**.
 
 ### See Also
 
-* [n4736](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
-  * Coroutine Promise Requirements
+* [Coroutine Promise Requirements](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
 
 ### Example
 
