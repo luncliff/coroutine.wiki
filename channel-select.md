@@ -15,12 +15,14 @@ class peeker;
 
 ### See Also
 
-* [Channel Concept](/luncliff/coroutine/wiki/channel.hpp-concept)
-* [Channel Read/Write](/luncliff/coroutine/wiki/channel.hpp-read_write)
+* [Channel Concept](./channel-overview.md)
+* [Channel Read/Write](.//channel-read_write.md)
 
 ### Example
 
-* [test/vs_channel.cpp](https://github.com/luncliff/coroutine/blob/1.4.2/test/vs_channel.cpp)
+* [test/channel_select_bypass_empty.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_select_bypass_empty.cpp)
+* [test/channel_select_type_match.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_select_type_match.cpp)
+* [test/channel_select_peek_all_cases.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_select_peek_all_cases.cpp)
 
 ## Channel Non-blocking Select
 

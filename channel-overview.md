@@ -21,6 +21,7 @@ even though I've implemented it in a different way.
 * [test/channel_write_read_nolock.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_read_nolock.cpp)
 * [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_fail_after_close.cpp)
 * [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_fail_after_close.cpp)
+* [test/channel_race_no_leak.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_race_no_leak.cpp)
 
 ## Channel with a [`Lockable`](https://en.cppreference.com/w/cpp/named_req/Lockable)
 

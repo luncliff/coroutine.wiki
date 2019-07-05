@@ -68,9 +68,10 @@ Just set the Generator as Visual Studio.
 The build support only static build for now.
 The known issue for this config is that clang's symbol generation doesn't fit for Windows DLL linkage.
 
-> TBA: failed try for the Windows DLL + Clang-cl
+> ToDo: Detail for the failure for the Windows DLL + Clang-cl
+> ![image](./images/51475141_1590016804475956_9174564754352504832_n.jpg)
 
-![image](./images/51475141_1590016804475956_9174564754352504832_n.jpg)
+Currently, the repo uses static build for Clang-cl. [Build log (AppVeyor)](https://ci.appveyor.com/project/luncliff/coroutine/builds/25099366).
 
 #### Install Chocolatey & Packages
 

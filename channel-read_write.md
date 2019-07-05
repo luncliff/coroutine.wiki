@@ -15,14 +15,16 @@ class writer;
 
 ### See Also
 
-* [Channel Concept](/luncliff/coroutine/wiki/channel.hpp-concept)
+* [Channel Concept](./channel-overview.md)
 * [Go Channel types](https://golang.org/ref/spec#Channel_types)
 * [CppCon 2016: John Bandela "Channels - An alternative to callbacks and futures"](https://www.youtube.com/watch?v=N3CkQu39j5I) 
 
 ### Example
 
-* [test/vs_channel.cpp](https://github.com/luncliff/coroutine/blob/1.4.2/test/vs_channel.cpp)
-
+* [test/channel_read_write_mutex.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_write_mutex.cpp)
+* [test/channel_write_read_mutex.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_read_mutex.cpp)
+* [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_fail_after_close.cpp)
+* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_fail_after_close.cpp)
 
 ## Awaitable Channel Read
 
@@ -79,7 +81,7 @@ class reader final
 | `await_suspend`   | Start waiting in the channel's reader list
 | `await_resume`   | Resumes both `writer` and ifself when the read was successful. Returned tuple containes `false` if the channel is going to be destroyed(closed).
 
-![Fig: Reader-Writer Resume](/luncliff/coroutine/wiki/images/Channel.Reader.png)  
+![Fig: Reader-Writer Resume](./images/channel_reader.png)  
 
 ## Awaitable Channel Write
 
@@ -137,4 +139,4 @@ class writer final
 | `await_resume`   | Resumes both `reader` and ifself the write was successful. Return `false` if the channel is going to be destroyed(closed). 
 
 
-![Fig: Writer-Reader Resume](/luncliff/coroutine/wiki/images/Channel.Writer.png)  
+![Fig: Writer-Reader Resume](./images/channel_writer.png)  
