@@ -27,10 +27,10 @@ class suspend_never {
 
 ### Known Usages
 
-In this library,
+In this library:
 
 * Type [`enumerable<T>`](./yield-enumerable.md)
-* Type [`no_return`](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/return.h#L23)
+* Type [`no_return`](./return-no_return.md)
 
 > TBA: external references
 
@@ -60,8 +60,8 @@ class suspend_always {
 
 ### Known Usages
 
-In this library,
+In this library:
 
-* Type [`frame`](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/return.h#L60)
+* Type [`frame`](./return-frame.md)
 
 > TBA: external references

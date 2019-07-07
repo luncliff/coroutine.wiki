@@ -1,21 +1,21 @@
 
-> This document is under progress...
-
-Generator with coroutine
+Generator with the coroutine
 
 ### See Also
 
-* `<experimental/generator>`: implementation in VC++ or libc++
-* https://github.com/kirkshoop/await
-* http://cpp.mimuw.edu.pl/files/await-yield-c++-coroutines.pdf
+* `<experimental/generator>`: implementation in VC++
+* [GitHub - kirkshoop/await](https://github.com/kirkshoop/await)
+* [2016 await/yield: C++ coroutines - Zbigniew Skowron](http://cpp.mimuw.edu.pl/files/await-yield-c++-coroutines.pdf)
+* [Meeting C++ 2018: Coroutine TS A new way of thinking - Andreas Reischuck](https://arbmind.github.io/2018-cogen-en/)
 
-### Example
+## `enumerable<T>`
 
-* [test/c2_yield.cpp](/luncliff/coroutine/blob/1.4.2/test/c2_yield.cpp)
+This is an implementation of the 'Coroutine-based Generator' concept. 
+However, because of some known implementations, the name can be considered as a reserved one.
+In this library, the impl is is named as `enumerable`.
 
-## Enumerable
-
-This is a similar implementation of `generator`. Since the name is a kind of reserved one, it is renamed to `enumerable`
+Even though there are existing implementations like the `generator` of VC++, 
+I had to write my own one **to test** `coroutine_handle<void>` because the type is compiler-dependent. If you're clang/libc++ user, you can use mine or [`generator` of the cppcoro](https://github.com/lewissbaker/cppcoro#generatort).
 
 ```c++
 template <typename T>
@@ -35,7 +35,7 @@ class enumerable final
 
 ### Template Parameters
 
-`T`: the type of element in the enumerable.
+`T`: The type of element in the enumerable.
 
 ### Default Operations
 
@@ -55,46 +55,12 @@ class enumerable final
 };
 ```
 
-Coroutine frame for the generator is managed automatically. 
-
-```c++
-TEST_CASE("generator", "[generic]")
-{
-    using namespace std::experimental;
-
-    SECTION("max_element")
-    {
-        std::array<uint16_t, 10> container{};
-        uint16_t id = 15;
-        for (auto& e : container)
-            e = id--; // [15, 14, 13 ...
-                      // so the first element will hold the largest number
-
-        // since generator is not a container,
-        //  using max_element (or min_element) function on it
-        //  will return invalid iterator
-        auto try_enumerable = [&]() -> enumerable<uint16_t> {
-            for (auto e : container)
-                co_yield e;
-
-            co_return;
-        };
-
-        auto g = try_enumerable();
-        auto it = std::max_element(g.begin(), g.end());
-
-        // after iteration is finished (co_return),
-        // the iterator will hold nullptr.
-        REQUIRE(it.operator->() == nullptr);
-
-        // so referencing it will lead to access violation
-        // REQUIRE(*it == 15);
-    }
-    // ...
-}
-```
+Coroutine frame for the generator follows RAII.
+So it will destroy its handle in destructor.
 
 ### Functions
+
+The type supports ranged-`for` statment.
 
 | Function | Description    |
 |:-----|:-----|
@@ -114,9 +80,7 @@ class enumerable final
 };
 ```
 
-## Sub Types
-
-### Promise
+### Type: `promise_type`
 
 The type for resumable promise requirement. It manages yielded element and resumes the consumer coroutine(if it suspended).
 
@@ -127,6 +91,9 @@ The type for resumable promise requirement. It manages yielded element and resum
 | `return_void`     | Notify the end of the generator coroutine
 | `yield_value`     | Yield the given element and allow its consumer to access it
 
+#### Remark
+
+It only takes lvalue reference(`T&`) for the operand of `co_yield`.
 
 ```c++
 template <typename T>
@@ -149,9 +116,11 @@ class enumerable final
 };
 ```
 
-### Iterator
+### Type: `iterator`
 
-Notice the iterator uses `std::input_iterator_tag` for its `iterator_category`. So once the iterater advances, it can't go back. Also, post increment is deleted to prevent ambiguous usage.
+Notice the iterator uses `std::forward_iterator_tag` for its `iterator_category`.
+So once the iterater advances, it **can't** go back.
+Also, post increment is deleted to prevent misusage.
 
 | Function | Description    |
 |:-----|:-----|
@@ -179,3 +148,14 @@ class enumerable final
 };
 ```
 
+
+### Examples
+
+You can see the usage with test codes.
+
+* [Use of `co_yield`](https://github.com/luncliff/coroutine/blob/master/test/enumerable_yield_once.cpp)
+    * [What if the function yields 0-time?](https://github.com/luncliff/coroutine/blob/master/test/enumerable_yield_never.cpp)
+* [Move Semantics](https://github.com/luncliff/coroutine/blob/master/test/enumerable_move.cpp)
+* [Iteration](https://github.com/luncliff/coroutine/blob/master/test/enumerable_iterator.cpp)
+    * [`std::accumulate`](https://github.com/luncliff/coroutine/blob/master/test/enumerable_accumulate.cpp)
+    * [`std::max_element`](https://github.com/luncliff/coroutine/blob/master/test/enumerable_max_element.cpp)

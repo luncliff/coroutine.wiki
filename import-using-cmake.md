@@ -122,6 +122,6 @@ PUBLIC
 
 ## Questions & Trouble Shooting
 
-### Trouble 1
+### (Report your trouble)!
 
-...
+> ...

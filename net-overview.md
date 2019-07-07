@@ -113,7 +113,7 @@ void wait_example()
 The following code shows how `send_to` can be used.
 
 ```c++
-auto coro_send_dgram(int64_t sd, const sockaddr_in& remote, int64_t& ssz) -> return_ignore
+auto coro_send_dgram(int64_t sd, const sockaddr_in& remote, int64_t& ssz) -> no_return
 {
     using gsl::byte;
 
@@ -135,7 +135,7 @@ auto coro_send_dgram(int64_t sd, const sockaddr_in& remote, int64_t& ssz) -> ret
 The following code shows how `recv_from` can be used.
 
 ```c++
-auto coro_recv_dgram(int64_t sd, sockaddr_in& remote, int64_t& rsz) -> return_ignore
+auto coro_recv_dgram(int64_t sd, sockaddr_in& remote, int64_t& rsz) -> no_return
 {
     using gsl::byte;
 
@@ -157,7 +157,7 @@ auto coro_recv_dgram(int64_t sd, sockaddr_in& remote, int64_t& rsz) -> return_ig
 The following code shows how `send_stream` can be used.
 
 ```c++
-auto coro_send_stream(int64_t sd, int64_t& ssz) -> return_ignore
+auto coro_send_stream(int64_t sd, int64_t& ssz) -> no_return
 {
     using gsl::byte;
 
@@ -179,7 +179,7 @@ auto coro_send_stream(int64_t sd, int64_t& ssz) -> return_ignore
 The following code shows how `recv_stream` can be used.
 
 ```c++
-auto coro_recv_stream(int64_t sd, int64_t& rsz) -> return_ignore
+auto coro_recv_stream(int64_t sd, int64_t& rsz) -> no_return
 {
     using gsl::byte;
 

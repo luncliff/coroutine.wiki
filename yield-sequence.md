@@ -1,22 +1,20 @@
 
-> This document is under progress...
-
 Generator + Async Iterator
 
 ### See Also
 
-* `<experimental/generator>`: implementation in VC++ or libc++
-* https://github.com/kirkshoop/await
-* http://cpp.mimuw.edu.pl/files/await-yield-c++-coroutines.pdf
+* `<experimental/generator>`: implementation in VC++
+* [GitHub - kirkshoop/await](https://github.com/kirkshoop/await)
+* [2016 await/yield: C++ coroutines - Zbigniew Skowron](http://cpp.mimuw.edu.pl/files/await-yield-c++-coroutines.pdf)
+* [Meeting C++ 2018: Coroutine TS A new way of thinking - Andreas Reischuck](https://arbmind.github.io/2018-cogen-en/)
 
-### Example
+## `sequence<T>`
 
-* [test/c2_yield.cpp](/luncliff/coroutine/blob/1.4.2/test/c2_yield.cpp)
-
-## Sequence
-
-`sequence` is an abstraction for the async generator. 
+`sequence` is an abstraction for the async generator.
 It is not named `async_generator` to imply that it's just one implementation of the concept.
+
+**This type should be used carefully**. It is not recommended in general, and [there might be a bug(failure) on release mode with clang compiler](https://travis-ci.org/luncliff/coroutine/builds/542078377).
+Contrary to that, MSVC works well [with the optimization flag](https://ci.appveyor.com/project/luncliff/coroutine/builds/25079687).
 
 ```c++
 template <typename T>
@@ -32,7 +30,8 @@ class sequence final
 };
 ```
 
-`sequence` contains 2 sub types. The `promise_type` is for resumeable promise requirements. And the other(`iterator`) is for iteration of elements.
+`sequence` contains 2 sub types. The `promise_type` is for resumeable promise requirements.
+And the other(`iterator`) is for iteration of elements.
 
 ### Template Parameters
 
@@ -112,9 +111,7 @@ class sequence final
 };
 ```
 
-## Sub Types
-
-### Promise
+### Type: `promise_type`
 
 The type for resumable promise requirement. It manages yielded element and resumes the consumer coroutine(if it suspended).
 
@@ -163,16 +160,17 @@ class sequence final
 };
 ```
 
-### Iterator
+### Type: `iterator`
 
-Notice the iterator uses `std::input_iterator_tag` for its `iterator_category`. So once the iterater advances, it can't go back. Also, post increment is deleted to prevent ambiguous usage.
+Notice the iterator uses `std::forward_iterator_tag` for its `iterator_category`. So once the iterater advances, it can't go back. Also, post increment is deleted to prevent ambiguous usage.
 
 | Function | Description    |
 |:-----|:-----|
 | `operator++(int)` | **Deleted**
 | `operator++()`    | Advance the iterator and try to fetch another element.
 
-Like normal iterator types, it supports `*`, `->`, `==`, `!=`. **However, the iterator itself is an awaitable**.
+Like normal iterator types, it supports `*`, `->`, `==`, `!=`.
+**However, the iterator itself is an awaitable**.
 
 | Function | Description    |
 |:-----|:-----|
@@ -203,3 +201,20 @@ class sequence final
 };
 ```
 
+### Examples
+
+You can see the usage with test codes.
+
+* [Use of `co_yield` with awaitable](https://github.com/luncliff/coroutine/blob/master/test/sequence_yield_once.cpp)
+    * [What if the function yields 0-time?](https://github.com/luncliff/coroutine/blob/master/test/sequence_yield_never.cpp)
+* [Destruction](https://github.com/luncliff/coroutine/blob/master/test/sequence_destroy.cpp)
+    * [Frame's status](https://github.com/luncliff/coroutine/blob/master/test/sequence_frame_status.cpp)
+* Iteration
+    * [Suspend with `co_await`](https://github.com/luncliff/coroutine/blob/master/test/sequence_suspend_await.cpp)
+    * [Suspend with `co_yield`](https://github.com/luncliff/coroutine/blob/master/test/sequence_suspend_yield.cpp)
+
+#### See Also
+
+In this library:
+
+* Type [`frame`](./return-frame.md)
