@@ -1,15 +1,23 @@
 
-> This document is under progress ...
-
-The document explains how to use async socket I/O functions.
+The interface contains socket I/O functions with coroutine.
 
 ### See Also
 
 * CppCon 2017 : Gor Nishanov "Naked coroutines live(with networking)"
 
-## Overview
+## Dependency
 
-### `constexpr` Variables
+The interface uses [GSL(Guideline Support Library)](https://github.com/microsoft/gsl) and some of this library's features.
+For GSL itself, please see [the GSL section in the C++ Core Guidelines](https://github.com/isocpp/CppCoreGuidelines/blob/master/CppCoreGuidelines.md#gsl-guidelines-support-library).
+
+```c++
+#include <coroutine/yield.hpp>
+#include <gsl/gsl>
+```
+
+## Variables
+
+### `constexpr`
 
 The header defines 2 `constexpr` variable.
 
@@ -18,154 +26,366 @@ static constexpr bool is_winsock = /* true or false */;
 static constexpr bool is_netinet = /* true or false */;
 ```
 
-### Types
+## Types
+
+### `io_control_block`
+
+This is an alias of `OVERLAPPED` struct. For netinet, it's struct follows the `OVERLAPPED`.
 
 ```c++
-#include <coroutine/yield.hpp>
-#include <gsl/gsl>
+// follow the definition of Windows `OVERLAPPED`
+struct io_control_block {
+    uint64_t internal; // uint32_t errc; int32_t flag;
+    uint64_t internal_high;
+    union {
+        struct {
+            int32_t offset; // socklen_t addrlen;
+            int32_t offset_high;
+        };
+        void* ptr;
+    };
+    int64_t handle; // int64_t sd;
+};
+```
 
-struct io_control_block;
+### `endpoint_t`
 
-//  Helper type for socket address. it will be used for simplicity
+Helper type for socket address usage.
+Notice that the type contains `sockaddr_storage`.
+
+```c++
 union endpoint_t final {
     sockaddr_storage storage{};
     sockaddr addr;
     sockaddr_in in4;
     sockaddr_in6 in6;
 };
+```
 
+### `io_task_t`
+
+This is an alias of `coroutine_handle<void>`.
+The coroutine frame becomes an user data in the underlying system's API
+
+```c++
 //  1 task item == 1 resumable function
 using io_task_t = std::experimental::coroutine_handle<void>;
+```
 
-//  This is simply a view to storage. Be aware that it doesn't have ownership
+### `io_buffer_t`
+
+The type is a view to the bytes(storage for read/write operation). 
+Be aware that it doesn't have ownership.
+
+See [`gsl::span<T>`](https://github.com/isocpp/CppCoreGuidelines/blob/master/CppCoreGuidelines.md#gslview-views) for its usage.
+
+```c++
 using io_buffer_t = gsl::span<std::byte>;
 static_assert(sizeof(io_buffer_t) <= sizeof(void*) * 2);
+```
 
-//  In short, this is a struct to describe "1 I/O request" to system API
+### `io_work_t`
+
+It is a struct to describe 1 I/O request to the underlying system's API
+
+```c++
 class io_work_t : public io_control_block {
-    // ...
+    io_task_t   task{};
+    io_buffer_t buffer{};
+    endpoint_t* ep{};
+
+  public:
+     bool ready() const noexcept;
+     uint32_t error() const noexcept;
 };
 static_assert(sizeof(io_work_t) <= 64);
 ```
 
-### Operations
-#### `wait_io_tasks`: Waiting I/O coroutines
+After `co_await`, `error()` returns the stored error from I/O operation.
+For its usage, see the examples in I/O operation functions.
 
-The library header declares `constexpr` variable to check underlying API.
-For Windows, the implementation resumes I/O coroutines automatically.
-In POSIX, user must resume those coroutines with polling.
+## Operations
+
+### Remarks
+
+The library doesn't use cancel/scatter/gather operations.
+
+The library doesn't provide create/destroy/option for the socket.  
+Such an abstraction is tedious and distracts to understand both interface design and internal codes.
+It just expects that the given socket is non-block and async one, and it works as designed only for the case.
+
+Test helper codes below contain socket functions. You can copy-and-paste them :)
+
+* [test/test_network.h](https://github.com/luncliff/coroutine/blob/master/test/test_network.h)
+* [test/test_network.cpp](https://github.com/luncliff/coroutine/blob/master/test/test_network.cpp)
+
+### `wait_io_tasks`
+
+Acquires currently **resumable** I/O coroutines.
+
+This function is for non-windows platform.
+Over Windows API, the implementation resumes I/O coroutines automatically.
+So it always yields **nothing**.
+
+Also, the library **does not guarantee** that all coroutines(I/O tasks) will be fetched at once. 
+Therefore it is strongly recommended for user to have another method to detect that watching I/O coroutines are returned.
+User must repeat the resuming loop **without break** so that there is no leak of event.
 
 ```c++
-void wait_example()
+auto wait_io_tasks(std::chrono::nanoseconds timeout) noexcept(false)
+    -> coro::enumerable<io_task_t>;
+```
+
+#### Example
+
+Use it with [the `constexpr` variables](#variables).
+
+```c++
+void io_polling_example()
 {
-  if constexpr (is_winsock == false)
-  {
-    // unlike windows api, we have to resume tasks manually
-    // the library doesn't guarantee they will be fetched at once
-    // so user have to repeat enough to finish all i/o tasks
-    auto count = 30;
-    while (count--)
+    if constexpr (is_winsock == false)
     {
-      for (auto task : wait_io_tasks(10ms))
-        task.resume();
+        // the library doesn't guarantee they will be fetched at once
+        // so user have to repeat enough to finish all i/o tasks
+        for (auto task : wait_io_tasks(10ms))
+            task.resume();
     }
-  }
 }
 ```
 
-#### Sending to a specific endpoint
+### `send_to`
+
+Request to internal API to send a buffer to specific endpoint
+and return a refernce of concrete `io_work_t` that can be used for `co_await`.
+
+```c++
+class io_send_to final : public io_work_t {
+  public:
+    bool await_ready() const noexcept;
+    void await_suspend(io_task_t t) noexcept(false);
+    int64_t await_resume() noexcept;
+};
+static_assert(sizeof(io_send_to) == sizeof(io_work_t));
+
+[[nodiscard]] 
+auto send_to(uint64_t sd, const sockaddr_in& remote,           //
+             io_buffer_t buf, io_work_t& work) noexcept(false) //
+    -> io_send_to&;
+
+[[nodiscard]] 
+auto send_to(uint64_t sd, const sockaddr_in6& remote,          //
+             io_buffer_t buf, io_work_t& work) noexcept(false) //
+    -> io_send_to&;
+```
+
+#### Params
+
+* `sd`: a **bound** socket descriptor
+* `remote`: remote address to send `buf`
+* `buf`: data(span of `std::byte`) to send
+* `work`: I/O request holder. Down-casted to `io_send_to`
+
+#### Return
+
+* `send_to`: lvalue reference to an awaitable type(`io_send_to`)
+* `await_resume`: 
+    * success: the length of sent bytes in `int64_t`
+    * failure: the error code will be stored to given `work`
+
+#### Example
 
 The following code shows how `send_to` can be used.
 
 ```c++
-auto coro_send_dgram(int64_t sd, const sockaddr_in& remote, int64_t& ssz) -> no_return
+auto example(uint64_t sd, const sockaddr_in& remote, 
+             int64_t& ssz) -> no_return
 {
     io_work_t work{};
-    array<byte, 782> storage{};
+    array<byte, 1000> storage{};
 
     ssz = co_await send_to(sd, remote, storage, work);
-    if (auto errc = work.error())
-    {
-        CAPTURE(errc);
-        FAIL(std::system_category().message(errc));
-    }
+    if (auto ec = work.error())
+        FAIL(system_category().message(ec));
+
     REQUIRE(ssz == storage.size());
 }
 ```
 
-#### Receiving a packet
+### `recv_from`
+
+Request to internal API to receive through a socket from the unspecified endpoint
+and return a refernce of concrete `io_work_t` that can be used for `co_await`.
+
+```c++
+class io_recv_from final : public io_work_t {
+  public:
+    bool await_ready() const noexcept;
+    void await_suspend(io_task_t t) noexcept(false);
+    int64_t await_resume() noexcept;
+};
+static_assert(sizeof(io_recv_from) == sizeof(io_work_t));
+
+[[nodiscard]] 
+auto recv_from(uint64_t sd, sockaddr_in6& remote, io_buffer_t buf, //
+               io_work_t& work) noexcept(false)                    //
+    -> io_recv_from&;
+
+[[nodiscard]] 
+auto recv_from(uint64_t sd, sockaddr_in& remote, io_buffer_t buf, //
+               io_work_t& work) noexcept(false)                   //
+    -> io_recv_from&;
+```
+
+#### Params
+
+* `sd`: a **bound** socket descriptor
+* `remote`: memory to store sender's address
+* `buf`: data(span of `std::byte`) to receive
+* `work`: I/O request holder. Down-casted to `io_recv_from`
+
+#### Return
+
+* `recv_from`: lvalue reference to an awaitable type(`io_recv_from`)
+* `await_resume`: 
+    * success: the length of received bytes in `int64_t`
+    * failure: the error code will be stored to given `work`
+
+#### Example
 
 The following code shows how `recv_from` can be used.
 
 ```c++
-auto coro_recv_dgram(int64_t sd, sockaddr_in& remote, int64_t& rsz) -> no_return
+auto example(uint64_t sd, sockaddr_in& remote, 
+             int64_t& rsz) -> no_return
 {
     io_work_t work{};
-    array<byte, 1253> storage{};
+    array<byte, 1000> storage{};
 
     rsz = co_await recv_from(sd, remote, storage, work);
-    if (auto errc = work.error())
-    {
-        CAPTURE(errc);
-        FAIL(std::system_category().message(errc));
-    }
+    if (auto ec = work.error())
+        FAIL(system_category().message(ec));
+
     REQUIRE(rsz > 0);
 }
 ```
 
-#### Sending to the connected peer
+### `send_stream`
+
+Request to internal API to send to the connected peer
+and return a refernce of concrete `io_work_t` that can be used for `co_await`.
+
+```c++
+class io_send final : public io_work_t {
+  public:
+    bool await_ready() const noexcept;
+    void await_suspend(io_task_t t) noexcept(false);
+    int64_t await_resume() noexcept;
+};
+static_assert(sizeof(io_send) == sizeof(io_work_t));
+
+[[nodiscard]] 
+auto send_stream(uint64_t sd, io_buffer_t buf, uint32_t flag, //
+                 io_work_t& work) noexcept(false)             //
+    -> io_send&;
+```
+
+#### Params
+
+* `sd`: a descriptor of the **connected** socket
+* `buf`: data(span of `std::byte`) to receive
+* `flag`: operation flag for the underlying system's API
+* `work`: I/O request holder. Down-casted to `io_send`
+
+#### Return
+
+* `send_stream`: lvalue reference to an awaitable type(`io_send`)
+* `await_resume`: 
+    * success: the length of received bytes in `int64_t`
+    * failure: the error code will be stored to given `work`
+
+#### Example
 
 The following code shows how `send_stream` can be used.
 
 ```c++
-auto coro_send_stream(int64_t sd, int64_t& ssz) -> no_return
+auto example(int64_t sd, int64_t& ssz) -> no_return
 {
     io_work_t work{};
-    array<byte, 1523> storage{};
+    array<byte, 1000> storage{};
 
     ssz = co_await send_stream(sd, storage, 0, work);
-    if (auto errc = work.error())
-    {
-        CAPTURE(errc);
-        FAIL(std::system_category().message(errc));
-    }
+    if (auto ec = work.error())
+        FAIL(system_category().message(ec));
+
     REQUIRE(ssz > 0);
 }
 ```
 
-#### Receiving from the connected peer
+### `recv_stream`
+
+Request to internal API to receive through the connected socket
+and return a refernce of concrete `io_work_t` that can be used for `co_await`.
+
+```c++
+class io_recv final : public io_work_t {
+  public:
+    bool await_ready() const noexcept;
+    void await_suspend(io_task_t t) noexcept(false);
+    int64_t await_resume() noexcept;
+};
+static_assert(sizeof(io_recv) == sizeof(io_work_t));
+
+[[nodiscard]] 
+auto recv_stream(uint64_t sd, io_buffer_t buf, uint32_t flag, //
+                 io_work_t& work) noexcept(false)             //
+    -> io_recv&;
+```
+
+#### Params
+
+* `sd`: a descriptor of the **connected** socket
+* `buf`: data(span of `std::byte`) to receive
+* `flag`: operation flag for the underlying system's API
+* `work`: I/O request holder. Down-casted to `io_recv`
+
+#### Return
+
+* `recv_stream`: lvalue reference to an awaitable type(`io_recv`)
+* `await_resume`: 
+    * success: the length of received bytes in `int64_t`
+    * failure: the error code will be stored to given `work`
+
+#### Example
 
 The following code shows how `recv_stream` can be used.
 
 ```c++
-auto coro_recv_stream(int64_t sd, int64_t& rsz) -> no_return
+auto example(int64_t sd, int64_t& rsz) -> no_return
 {
     io_work_t work{};
-    array<byte, 2000> storage{};
+    array<byte, 1000> storage{};
 
     rsz = co_await recv_stream(sd, storage, 0, work);
-    if (auto errc = work.error())
-    {
-        CAPTURE(errc);
-        FAIL(std::system_category().message(errc));
-    }
+    if (auto ec = work.error())
+        FAIL(system_category().message(ec));
+
     REQUIRE(rsz > 0);
 }
 ```
 
-### Usage Pattern
+## Usage Pattern
 
 User must use 2 parts to use the interface. 
 
 * I/O coroutine
 * I/O polling subroutine
 
-#### 1 I/O Reqeust == 1 Coroutine
+### 1 I/O Reqeust == 1 Coroutine
 
 Each I/O request flows sequentially. Polling subroutine will yields coroutines with finished(errored) I/O.
 
 ```c++
-auto user_io_coroutine(int64_t socket) -> some_return_type
+auto user_io_coroutine(uint64_t socket) -> some_return_type
 {
     io_work_t work{};       // control block object
     io_buffer_t buf{};    // { byte*, size_t }
@@ -175,8 +395,8 @@ auto user_io_coroutine(int64_t socket) -> some_return_type
     int64_t sz = co_await io_request(socket, remote, buf, work)
     if(sz == -1)
     {
-        // errc is updated after the request
-        auto errc = work.error();   
+        // ec is updated after the request
+        auto ec = work.error();   
         // ...
     }
     // ...
@@ -192,7 +412,7 @@ The request can be one of following functions.
 | `send_stream` | Send to the socket's connected peer |
 | `recv_stream` | Receive from the socket's connected peer  |
 
-#### Continuation of I/O Request
+### Continuation of I/O Coroutines
 
 User can pool until all I/O coroutines are finished with `wait_io_tasks` function. It will yield at least 0 coroutine handle.
 
@@ -210,42 +430,6 @@ auto example_io_polling(bool& all_io_finished)
 }
 ```
 
-#### Generated Code
-
-According to the coroutine proposal, code generation from `co_await` operator will be like the following
-
-```c++
-auto user_io_coroutine(int64_t socket) -> some_return_type
-{
-    io_work_t work{};       // control block object
-    io_buffer_t buf{};    // { byte*, size_t }
-    endpoint_t remote{};
-
-    // 1. make i/o request
-    auto& op = some_io_request(socket, remote, buf, work);
-    // 2. operation result is available?
-    if(op.ready() == false) 
-    {
-        op.suspend();   // 3. prepare suspension
-        // ---- suspend point ----
-    }
-    // ---- resumed after i/o processing ----
-
-    int64_t sz = op.resume();   // 4. i/o result is now available
-    if(sz == -1)
-    {
-        auto errc = work.error();   // errc can be fetched multiple times
-                                    // unless another request is made
-        // ...
-    }
-}
-```
-
-### Remarks
-
-**Library doesn't provide create/destroy/option for the socket**. It just expects that the given socket is non-block and async one, and it works as designed only for the case.
-
-Current version doesn't use scatter/gather operation.
 
 ## Examples
 
