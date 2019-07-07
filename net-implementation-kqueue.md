@@ -5,11 +5,14 @@
 
 For Mac OS(Darwin) platform, it uses `kqueue`.
 
+* [modules/darwin/net.cpp](https://github.com/luncliff/coroutine/blob/master/modules/darwin/net.cpp)
+
+
 ### Expect & Ensures
 
 #### Socket
 
-All expectations for socket object are same with [epoll based implementation]().
+All expectations for socket object are same with [epoll based implementation](./net-implementation-epoll.md).
 
 #### Control Flow and Data
 
@@ -35,7 +38,7 @@ The table shows all system calls that are used for each interface functions.
 It performs argument copy(packing)
 
 ```c++
-auto send_stream(uint64_t sd, buffer_view_t buffer, uint32_t flag,
+auto send_stream(uint64_t sd, io_buffer_t buffer, uint32_t flag,
                  io_work_t& work) noexcept(false) -> io_send&
 {
     static_assert(sizeof(socklen_t) == sizeof(uint32_t));

@@ -5,6 +5,8 @@
 
 For Linux platform, it uses `epoll`.
 
+* [modules/linux/net.cpp](https://github.com/luncliff/coroutine/blob/master/modules/linux/net.cpp)
+
 ### Expect & Ensures
 
 #### Socket
@@ -63,7 +65,7 @@ The table shows all system calls that are used for each interface functions.
 This step works just like Winsock based implementation.
 
 ```c++
-auto recv_from(uint64_t sd, sockaddr_in6& remote, buffer_view_t buffer,
+auto recv_from(uint64_t sd, sockaddr_in6& remote, io_buffer_t buffer,
                io_work_t& work) noexcept(false) -> io_recv_from&
 {
     work.sd = sd;

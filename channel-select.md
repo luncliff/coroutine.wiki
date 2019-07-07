@@ -16,7 +16,7 @@ class peeker;
 ### See Also
 
 * [Channel Concept](./channel-overview.md)
-* [Channel Read/Write](.//channel-read_write.md)
+* [Channel Read/Write](./channel-read_write.md)
 
 ### Example
 
@@ -27,6 +27,7 @@ class peeker;
 ## Channel Non-blocking Select
 
 ### Short Example
+
 ```c++
 using namespace coro;
 
@@ -102,8 +103,8 @@ void select(channel<T, M>& ch, Fn&& fn) noexcept(false) {
 | `acquire` | return `false` if there was no writer. Move the value from writer coroutine to local storage. writer coroutine will be resumed.
 
 ```c++
-namespace coro{
-
+namespace coro
+{
 // Extension of channel reader for subroutines
 template <typename T, typename M>
 class peeker final : protected reader<T, M> {

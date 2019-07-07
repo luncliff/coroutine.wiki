@@ -29,6 +29,7 @@ class writer;
 ## Awaitable Channel Read
 
 ### Short Example
+
 ```c++
 using namespace coro;
 
@@ -45,7 +46,7 @@ auto read_from(channel<T, M>& ch) -> no_return
 }
 ```
 
-### Reader
+### Type: `reader<T, M>`
 
 The type supports move operation, but it is unecessary in general.
 
@@ -102,7 +103,7 @@ auto write_to(channel<T, M>& ch, T&& value) -> no_return
 }
 ```
 
-### Writer
+### Type: `writer<T, M>`
 
 The type supports move operation, but it is unecessary in general.
 

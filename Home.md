@@ -52,22 +52,6 @@ All types for `co_yield` operator are placed here.
 using namespace coro;
 ```
 
-### [Network I/O](./net-overview.md)
-
-The socket async I/O related features are adopting [Guideline Support Library](https://github.com/microsoft/gsl).  
-The type/functions don't have namespace for now. (They are global !)
-
-```c++
-#include <coroutine/net.h>
-using namespace gsl;
-```
-
-* [Overview](./net-overview.md)
-* Working with the system's API
-    * [Winsock 2](./net-implementation-winsock2.md)
-    * [Epoll](./net-implementation-epoll.md)
-    * [KQueue](./net-implementation-kqueue.md)
-
 ### [Channel](./channel-overview.md)
 
 Have you ever used the Go language? or heard about the CSP(Communicating Sequential Processes)?
@@ -83,17 +67,29 @@ using namespace coro;
 
 ### [Concurrency Utilities](./concrt-overview.md)
 
+Even though the C++ coroutine doesn't require thread features, 
+working with existing multi-threaded code is an important issue.
+I had to write some utilities for the purpose.
+
 ```c++
 #include <coroutine/concrt.h>
 using namespace concrt;
 ```
 
-* Windows
-    * [`latch`](./concrt-latch.md)
-    * [`section`](./concrt-section.md)
-    * [`ptp_work`](./concrt-ptp_work.md)
-    * [`ptp_event`](./concrt-event.md)
-* Linux + Darwin
-    * [`section`](./concrt-section.md)
-    * [Event](./concrt-event.md)
-    * pthread
+* [Awaitable Event using the coroutine, `epoll`, and `eventfd`](./articles/awaitable-event.md).
+
+### [Network I/O](./net-overview.md)
+
+The socket async I/O related features are adopting [GSL(Guideline Support Library)](https://github.com/microsoft/gsl).  
+The types/functions in this interface **don't have their namespace** for now. (They are global !)
+
+```c++
+#include <coroutine/net.h> // nesting <gsl/gsl>
+using namespace gsl;
+```
+
+* [Overview](./net-overview.md)
+* Impl note for each system's API
+    * [Winsock 2](./net-implementation-winsock2.md)
+    * [Epoll](./net-implementation-epoll.md)
+    * [KQueue](./net-implementation-kqueue.md)

@@ -1,34 +1,37 @@
+# Win32 Thread Pool Work + Coroutine
 
 ### See Also
 
 * CppCon 2016 : Kenny Kerr & James McNellis "Putting Coroutines to Work with the Windows Runtime"
 * [Using the thread pool functions](https://docs.microsoft.com/en-us/windows/desktop/ProcThread/using-the-thread-pool-functions)
-* `PTP_WORK`
+* [MSDN: `CreateThreadpoolWork`](https://docs.microsoft.com/en-us/windows/win32/api/threadpoolapiset/nf-threadpoolapiset-createthreadpoolwork)
+* [WandBox example: A function that selects its thread](https://wandbox.org/permlink/6FGKZjuzjNYoSmI1)
 
-### Example
+## `ptp_work`
 
-* [test/vs_channel.cpp](/luncliff/coroutine/blob/1.4.2/test/vs_channel.cpp#L229)
-
-## Win32 Thread Pool Work
-
-Change current coroutine's processor to background thread in thread pool.
+Change current coroutine's execution thread to background thread in the windows thread pool.
 
 ### Example
 
 ```c++
+#include <coroutine/return.h> // for `no_return`
+#include <coroutine/concrt.h>
+
+using namespace coro; // for `no_return`
 using namespace concrt;
 
+// the example might fail because of the constant folding
 auto switch_to_background() -> no_return {
-
-    auto from = GetCurrentThreadId();
-    co_await ptp_work{}; // resume on thread pool
+    auto before = GetCurrentThreadId();
+    co_await ptp_work{}; // resume on thread in the pool
     
-    auto to = GetCurrentThreadId();
-    Assert::IsTrue(from != to);
+    auto after = GetCurrentThreadId();
+    Assert::IsTrue(before != after);
 }
 ```
 
-Like the example. It is recommended to use it as a temporary object.
+Like the example, 
+it is recommended to use it as a temporary object.
 
 ### Definition
 
@@ -48,7 +51,7 @@ class ptp_work final : public suspend_always {
 
 ### Default Operations
 
-The type doesn't require memory. And it is a regular type. 
+The type doesn't require memory (0-byte size). And it is a regular type. 
 
 ### Functions
 

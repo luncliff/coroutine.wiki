@@ -1,16 +1,16 @@
 
 > This document is under progress ...
 
-
 Coroutine + Socket Overlapped I/O + Completion Routine
 
 ### See Also
 
 * CppCon 2017 : Gor Nishanov "Naked coroutines live(with networking)"
 * CppCon 2016 : Kenny Kerr & James McNellis "Putting Coroutines to Work with the Windows Runtime"
-* [Implementation Code](https://github.com/luncliff/coroutine/blob/1.4.2/modules/windows/net.cpp)
 
 ## Winsock Overlapped I/O
+
+* [modules/windows/net.cpp](https://github.com/luncliff/coroutine/blob/master/modules/windows/net.cpp)
 
 ### Remarks
 
@@ -64,7 +64,7 @@ The table shows all system calls that are used for each interface functions.
 struct io_work_t : public OVERLAPPED
 {
     coroutine_task_t task{};
-    buffer_view_t buffer{};
+    io_buffer_t buffer{};
     union {
         sockaddr* addr{};
         sockaddr_in6* from6;
@@ -100,7 +100,7 @@ auto wait_io_tasks(std::chrono::nanoseconds timeout) noexcept(false)
 The interface function converts given arguments to invoke Winsock API.
 
 ```c++
-auto send_to(uint64_t sd, const sockaddr_in6& remote, buffer_view_t buffer,
+auto send_to(uint64_t sd, const sockaddr_in6& remote, io_buffer_t buffer,
              io_work_t& work) noexcept(false) -> io_send_to&
 {
     static_assert(sizeof(SOCKET) == sizeof(uint64_t));
