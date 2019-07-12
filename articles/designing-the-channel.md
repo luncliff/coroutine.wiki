@@ -1,19 +1,13 @@
 
 # Designing the coroutine channel
 
-> This is a design note for the [`channel<T>`](../channel-overview.md), one of the oldest feature in this library.
+This is a design note for the [`channel<T>`](../channel-overview.md).
 
-For me, one of the inconvenience with the C++11 `future<T>` was that it can deliver only 1 object (of `T` type) with the `return`.
-
-After I came back from the Go language in 2016, there were some `generator<T>` implementations, which uses `co_yield` to deliver value from activatee(generator coroutine) to activator(resumer subroutine) multiple times. 
-Indeed there is a harmony between them. 
-
-However, what if we want the activator either to be a coroutine function?
-The question is, how can we deliver values from a coroutine to another coroutine?
+It's one of the oldest feature in this library. In this article, I will write about the design background of the type.
 
 ### Summary
 
-[John Bandela](https://github.com/jbandela) already talked about [the coroutine channel in CppCon 2016](https://www.youtube.com/watch?v=N3CkQu39j5I).
+[John Bandela](https://github.com/jbandela) already talked about [the coroutine based channel in CppCon 2016](https://www.youtube.com/watch?v=N3CkQu39j5I).
 However, I designed [more limited one](../channel-overview.md) on my own.
 
 ```c++
@@ -22,6 +16,7 @@ auto producer(channel<int>& ch) -> no_return {
         auto ok = co_await ch.write(msg);
         // ok == true: we sent a value
         // ...
+        co_await ch.read(); // we can read in the writer coroutine
     }
 }
 
@@ -35,6 +30,8 @@ auto consumer_owner() -> no_return {
         // ok == true: we received a value
         if (msg == bye)
             break;
+
+        co_await ch.write(msg);  // we can write in the reader coroutine
     }
 }
 ```
@@ -51,35 +48,153 @@ You can visit more test codes for the type:
 
 ## Note
 
-### Motivation
+### Motivation(Background)
 
-Notice that `generator<T>`'s `iterator` is not awaitable. We can't use `co_await` on it.
-There is another type `async_generator<T>` which provides an awaitable iterator.
-By using `co_await` on their iterators, activator function can be a coroutine and continues its work after the resume.
+There are multiple ways to deliver value(normally an object) from a routine to another routine.  
+`channel<T>` is designed to play a role as one of them.
 
-* From the adorable [cppcoro](https://github.com/lewissbaker/cppcoro/blob/master/test/async_generator_tests.cpp#L67)
-* In this library, [`sequence<T>`](../yield-sequence.md)
+#### Before the coroutine
+
+Before the C++ Coroutine becames available, there were 2 ways.
+
+* `return` : from callee subroutine to caller subroutine
+* `future<T>` since C++11 : `return` with synchronization(shared state)
+
+`return` forwards a `T` type object from callee subroutine to caller subroutine.
+
+C++ 11 `future<T>`, do the same work but uses a shared state to provide synchronization. 
+As we know, such a synchronization is for multi-threaded code. 
+One of those methods' limitation is that they can deliver only 1 object (of `T` type), only 1 time (with the `return`). Which makes inconvenience sometimes...
+
+#### After the coroutine
+
+By adopting coroutine to our world, now we can suspend, and get a new way of delivery.
+
+* `task<T>`: 1 time delivery, from a coroutine to another coroutine
+* `generator<T>`: multi-time delivery, from the generator coroutine to activator coroutine
+
+`task<T>` is the simplest way to get `co_return` from a coroutine. 
+The most important design point for a coroutine function is that managing suspension(`co_await`).
+It's because suspension is more general than finalization(`co_return`).
+`task<T>` deals with the cases and activates(resumes) awaiting coroutine when the activatee coroutine returns.
+
+`generator<T>` uses `co_yield` to deliver value from activatee(generator coroutine) to activator(resumer subroutine) **multiple** times.
+For us, `co_yield` itself is a syntatic sugar that invokes `yield_value` and evaluate `co_await`(therefore, suspend) at the same time.
+Indeed there is a harmony in the way `generator<T>` works. 
+
+However, what if we can't acquire the value from `generator<T>` immediately?
+What if advancing its iterator is asynchronous?
+
+* `async_generator<T>`: `generator<T>` + awaitable iterator
+
+So `async_generator<T>` allows us to attach a coroutine which will be resumed when the generator coroutine can yield(perform the delivery).
+In my perspective, using `co_await` on its iterator is indeed a good idea for the interface design.
+
+* Its user code remains very similar to that of the `generator<T>`
+* The consumer coroutine is resumed automatically, so there is no coverage leak
+
+You can review existing implementations.
 
 > Please [let me know](https://github.com/luncliff/coroutine/issues) if there is another implementations so I can add them :)
 
-When we're using multi-threaded code, the usecase becomes too complex to make sure which operation (produce or consume) comes first.
-In the Go language, the channel can suspend both producer and consumer goroutines by affecting their scheduling.
+* From the [https://github.com/kirkshoop/await](https://github.com/kirkshoop/await)
+* In this library, which is based on kirkshoop's work, [`sequence<T>`](../yield-sequence.md)
+* From the adorable [cppcoro](https://github.com/lewissbaker/cppcoro/blob/master/test/async_generator_tests.cpp#L67)
 
-I wanted to do the same work with more Go-like expression.
+#### Another type of the delivery?
+
+At this point, **we can recognize that we don't have a bidirectional delivery**.
+`generator<T>` delivers its `co_yield`ed value only in 1 direction, and so does `async_generator<T>`.
+
+Also, if we need to write multi-threaded code, there are still needs of the synchronization.
+It depends on the pattern and can managed well, but it's still hard to the beginners.
+
+For nondirectional delivery, there is a good example in the Go language. It's `channel`. 
+The channel can suspend both producer and consumer goroutines by affecting their scheduling.
+Notice the difference between the C++ coroutine and Go goroutine.
+C++ coroutine doesn't have built-in scheduling for it. `coroutine_handle<T>` itself is a pointer, and the programmer manages them manually.
+
 
 ### Requirement
 
-* **Coverage Leak**: The channel must guarantee that there is no coverage leak of the coroutine frame.
-* **Invalidation**: The channel must notify its invalidation   
-  so the coroutines can properly return or delegate its work somehow.
+So the requirement for our new type is like the following.
 
-### Design
-#### Concerns
+* `channel<T>`
+    * Non-directional delivery (at least bidirectional)
+    * Optional synchronization
+    * Coverage leak prevention
+    * Invalidation
+    * Zero allocation
 
-* Unlike the Go channel, the type doesn't provide explicit `close` operation.
+#### Non-directional delivery
+
+We should be able to write/read to a channel in a same coroutine.  
+It's convenient. And that is important for the beginners.
+
+#### Optional synchronization
+
+It supports single-threaded code and there must be zero-cost in the case.  
+
+#### Coverage leak prevention
+
+The type must prevent coverage leak.  
+That means, it must do its best to make related coroutines reach their ends.
+
+
+#### Invalidation
+
+The channel must be able to notify its invalidation.  
+So its user code can handle the operation failure and prevent undefined behavior while they are writing the code.
+
+With the coverage requirement above, user will `co_return` the coroutine, or delegate its work somehow.
+
+#### Zero allocation
+
+`new`/`delete` is not allowed to avoid unnecessary cost.
+
+### Design Concerns
+
+#### Optional synchronization
+
+The logic will remain while user applies different synchronization types.
+So the type will use be template.
+
+```c++
+template <typename T, typename M = bypass_lock>
+class channel; // by default, channel doesn't care about the race condition
+
+template <typename T, typename M>
+class channel final {
+  public:
+    using mutex_type = M; 
+  private:
+    mutex_type mtx;
+}
+```
+
+Also, as you can see above, it will use **do nothing** lockable by default.
+
+```c++
+// Lockable without lock operation.
+struct bypass_lock final {
+    constexpr bool try_lock() noexcept {
+        return true;
+    }
+    constexpr void lock() noexcept {
+        // do nothing since this is 'bypass' lock
+    }
+    constexpr void unlock() noexcept {
+        // it is not locked
+    }
+};
+```
+
+#### Invalidation
+
+* unlike the channel of Go, the type doesn't provide explicit `close` operation
 
 Explicit `close` is simple enough because we can just check the channel's state and break the loop.
-But enforcing to use 'sentinel value' will lead to more careful design for the values and routines rather than the state polling code.
+But it is highly possible that user will carefully design the value if there is no `close`.
 
 Suppose we have a `close` for the channel:
 ```c++
@@ -135,17 +250,17 @@ auto consumer(channel<int>& ch) -> no_return {
 
 ### Implementation
 
-Watching the CppCon 2016 will help you a lot for the following notes. :)
+Watching the [CppCon 2016 talk](https://www.youtube.com/watch?v=N3CkQu39j5I) will help you a lot for the following notes.
 
 #### Making a linked list of the coroutine frames
 
 Since coroutine frames are allocated separatly, we can use them like a node in the linked list.
-In short, `channel<T>` is [a composition of 2 linked list](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L271) and [1 mutex](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L294) to operate correctly under multi-threaded code.
+By placing next pointer in those frame, we can make zero-allocation channel.
+Actually they are a kind of pre-allocation since the cost is already paid in the frame construction(invocation) steps.
+
+So it will be enough for `channel<T>` to have [2 linked lists](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L271) and [1 mutex](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L294) to operate correctly under multi-threaded code.
 
 ```c++
-template <typename T, typename M = bypass_lock>
-class channel; // by default, channel doesn't care about the race condition
-
 template <typename T, typename M>
 class channel final : internal::list<reader<T, M>>,
                       internal::list<writer<T, M>> {
@@ -155,7 +270,8 @@ class channel final : internal::list<reader<T, M>>,
 }
 ```
 
-To make a linked list of the coroutine frames, the type **places an objects in the coroutine frame** that containes `next` pointer.
+To make a linked list of the coroutine frames, 
+the type **places an objects in the coroutine frame** that containes `next` pointer.
 
 ```c++
 // Coroutine based channel. User have to provide appropriate lockable
@@ -175,8 +291,8 @@ class channel final : internal::list<reader<T, M>>,
 };
 ```
 
-As mentioned, `writer` and `reader` holds pointer to next object 
-and a reserved space to receive `coroutine_handle<void>` from their own `await_suspend`.
+You can find next pointer in the following `writer` and `reader`.
+Notice that they have a reserved space to receive `coroutine_handle<void>` from `await_suspend`.
 
 ```c++
 template <typename T, typename M>
@@ -189,11 +305,13 @@ class writer final {
     mutable pointer ptr; // Address of value
     mutable void* frame;
     union {
-        writer* next = nullptr; // Next writer in channel
+        writer* next = nullptr; // Next writer in the channel
         channel_type* chan;
     };
 };
+```
 
+```c++
 template <typename T, typename M>
 class reader {
   public:
@@ -204,31 +322,61 @@ class reader {
     mutable pointer ptr; // Address of value
     mutable void* frame;
     union {
-        reader* next = nullptr; // Next reader in channel
+        reader* next = nullptr; // Next reader in the channel
         channel_type* chan;
     };
 };
 ```
 
-Notice that **we are placing some objects in the frame, and linking them using a pointer**.
+By the design we will placing objects in the frame. Such an implementation can make the frame's size larger than expected.
+So operating with the channel with multiple lines will grow the frame more than required.
 
-Such an implementation can make the frame's size larger than expected.
+```c++
+// Bad code
+auto too_much_read(channel<int>& ch) -> no_return {
+    co_await ch.read();
+    co_await ch.read();
+    co_await ch.read();
+    co_await ch.read(); // uses 24 bytes per each operation !!!
+    // ...
+}
+```
+
 But unless it's used with `for` statement, there will be at most 2 read/writes.
-So it won't be that seriouse memory.
+So it won't be that serious memory.
+
+```c++
+// at most 2 operation in 1 for loop
+
+auto consumer(channel<int>& ch) -> no_return {
+    for (auto [msg, ok] = co_await ch.read(); ok;
+         tie(msg, ok) = co_await ch.read()) {
+        // ...
+    }
+}
+
+auto producer(channel<int>& ch) -> no_return {
+    for (int msg : {1, 2, 3, bye}) {
+        auto ok = co_await ch.write(msg);
+        // ...
+    }
+}
+```
 
 #### Preventing Coverage Leak
 
-Now we have to consider RAII of the channel.
-What is the proper behavior of the linked list on its destruction?
+We all know that RAII is the best way to make the type system work for us. Let's consider about it.
+
+**What is the proper behavior of the linked list on its destruction?**  
 Like the `std::list<T>`, it must delete its existing nodes to prevent memory leak.
-Unfortunately, this case is **really special** because the nodes are coroutines' frame.
+Unfortunately, this case is **really special** because the nodes are existing coroutines' frame.
 
 That means, if we free the node, it will destroy all objects in the frame.
 That's really brutal because it can break all existing expectations of the function that manages its frame manually (with customized `promise_type`).
 
-So the best behavior is to resume those frames and let them recognize they can't access the channel anymore.
+So the appropriate behavior is to resume those frames and let them recognize that they can't access the channel anymore.
 In [its destructor](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L320), `channel<T, M>` resumes all awaiting coroutines in its linked lists.
-Notice its destructor is specified `noexcept(false)` because those `resume` are not guaranteed `noexcept`.
+Notice the destructor is specified `noexcept(false)` because typically `resume` operation is not guaranteed `noexcept`.
 
 ```c++
 template <typename T, typename M>
@@ -261,7 +409,7 @@ class channel {
 }
 ```
 
-Considering the behavior, user code must be changed like the following.
+With the behavior, user code must be changed like the following.
 It receive not only a value from the channel but also one `bool` that notifies the channel is still accessible.
 
 ```c++
@@ -290,8 +438,12 @@ By doing so, if the reader/writer coroutines are written correctly, channel can 
 
 #### Using a poison in `await_resume`
 
-Return of the `co_await` expression is affected by `await_resume`.
-To decide to return `true` or `false`, both `reader<T, M>` and `writer<T, M>` have to check if the poison is delivered.
+I used `poison` to replace explicit `close`.
+
+Remember that the `co_await` expression is affected by `await_resume`.
+Returning a `tuple` from the function can constrain user's code. 
+
+In the implementation, to decide to return `true` or `false`, both `reader<T, M>` and `writer<T, M>` have to check if the poison is delivered.
 
 ```c++
 // Awaitable for channel's read operation
@@ -316,8 +468,8 @@ class reader {
 };
 ```
 
-Unlike reader, writer doesn't need to return a tuple.
-So its return can be used in `if` or `while` conveniently.
+Unlike reader, writer just returns `bool`.
+The signature makes its return can be used in `if` or `while` conveniently.
 
 ```c++
 // Awaitable for channel's write operation
@@ -337,20 +489,36 @@ class writer final {
 };
 ```
 
-Here, the use of poison replaces explicit `close`.
-And the signature of `await_resume` makes user to **places a boolean in the coroutine's frame, not in the channel**.
+Furthermore, the signature makes user to places a boolean in the coroutine's frame, **not in the channel**.
+So it's on-demand cost.
 
 #### Skip: `await_ready` and `await_suspend`
 
-This part will be skipped because they are purely about the implementation.
+This part is realted to the requirement, optional synchronization.
+It will be covered later because they are purely about the implementation.
+
 If you are really curious, visit [this page](../channel-read_write.md).
 
 ### Conclusion
 
 The type doesn't weighted for the performance.
 What I focused was to enforce intuitive code and to guide users' consideration to their behavior (and undelying semantics).
+It's not replacement nor alternative of the other delivery methods. 
 
-[You can run the example with the compiler explorer(MSVC)](https://godbolt.org/z/GXvfHK) or with [the wandbox(clang-8)](https://wandbox.org/permlink/an4JzzN5FjsecS0B)
+To summarize each methods,
+
+* `return` : 1 time, directional, subroutine to subroutine
+* `future<T>` : 1 time, directional, subroutine to subroutine, synchronization(shared state)
+* `task<T>`: 1 time, directional, coroutine to coroutine
+* `generator<T>`: multi-time, directional, coroutine to coroutine
+* `asnyc_generator<T>`: multi-time, directional, coroutine to coroutine, awaitable iterator
+* `channel<T>`: multi-time (with suspend), non-directional, optional synchronization
+
+For `channel<T>` itself...
+
+#### Non-directional delivery
+
+You can see the example with [the Compiler Explorer(MSVC)](https://godbolt.org/z/GXvfHK) or with [the WandBox(clang-8)](https://wandbox.org/permlink/6mRwvKtUAUzAKcdX)
 
 #### Coverage Leak
 
@@ -366,3 +534,5 @@ It's signature enforces to make a memory object(`ok` in the example) to receive 
 
 When the poison is delivered, `co_await` on the reader/writer will return `false`, so the user can break the loop.
 This can be done without use of `close` operation.
+
+
