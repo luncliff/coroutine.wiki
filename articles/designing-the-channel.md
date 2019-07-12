@@ -11,19 +11,12 @@ It's one of the oldest feature in this library. In this article, I will write ab
 However, I designed [more limited one](../channel-overview.md) on my own.
 
 ```c++
-auto producer(channel<int>& ch) -> no_return {
-    for (int msg : {1, 2, 3, bye}) {
-        auto ok = co_await ch.write(msg);
-        // ok == true: we sent a value
-        // ...
-        co_await ch.read(); // we can read in the writer coroutine
-    }
-}
+#include <coroutine/channel.hpp>
+using namespace coro;
 
-auto consumer_owner() -> no_return {
-    channel<int> ch{};
-    producer(ch); // start a producer routine
+constexpr int bye = 0;
 
+auto consumer(channel<int>& ch) -> no_return {
     // the type doesn't support for-co_await for now
     for (auto [msg, ok] = co_await ch.read(); ok;
          tie(msg, ok) = co_await ch.read()) {
@@ -34,17 +27,29 @@ auto consumer_owner() -> no_return {
         co_await ch.write(msg);  // we can write in the reader coroutine
     }
 }
+auto producer_owner() -> no_return {
+    channel<int> ch{};
+    consumer(ch); // start a consumer routine
+
+    for (int msg : {1, 2, 3, bye}) {
+        auto ok = co_await ch.write(msg);
+        // ok == true: we sent a value
+
+        co_await ch.read(msg);  // we can read in the writer coroutine
+    }
+}
 ```
 
-You can visit more test codes for the type:
+Notice that we are reading **before** writing values to the channel.
+You can visit more example(test) codes for the type:
 
 * [test/channel_read_write_nolock.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_read_write_nolock.cpp)
+* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_read_fail_after_close.cpp)
 * [test/channel_write_read_nolock.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_write_read_nolock.cpp)
 * [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_write_fail_after_close.cpp)
-* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_read_fail_after_close.cpp)
-* [test/channel_race_no_leak.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_race_no_leak.cpp)
 * [test/channel_ownership_consumer.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_ownership_consumer.cpp)
 * [test/channel_ownership_producer.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_ownership_producer.cpp)
+* [test/channel_race_no_leak.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_race_no_leak.cpp)
 
 ## Note
 
@@ -55,7 +60,7 @@ There are multiple ways to deliver value(normally an object) from a routine to a
 
 #### Before the coroutine
 
-Before the C++ Coroutine becames available, there were 2 ways.
+Before the C++ Coroutines becames available, there were 2 ways.
 
 * `return` : from callee subroutine to caller subroutine
 * `future<T>` since C++11 : `return` with synchronization(shared state)
@@ -111,9 +116,11 @@ It depends on the pattern and can managed well, but it's still hard to the begin
 
 For nondirectional delivery, there is a good example in the Go language. It's `channel`. 
 The channel can suspend both producer and consumer goroutines by affecting their scheduling.
-Notice the difference between the C++ coroutine and Go goroutine.
-C++ coroutine doesn't have built-in scheduling for it. `coroutine_handle<T>` itself is a pointer, and the programmer manages them manually.
 
+However, there is a difference between the coroutine in the C++ and Goroutine in the Go language.
+Goroutine is scheduled by the Go runtime, but coroutine are not.
+It doesn't have a built-in scheduling. 
+Basically, `coroutine_handle<T>` itself is a pointer and programmers have to manage them manually.
 
 ### Requirement
 
@@ -328,22 +335,19 @@ class reader {
 };
 ```
 
-By the design we will placing objects in the frame. Such an implementation can make the frame's size larger than expected.
-So operating with the channel with multiple lines will grow the frame more than required.
+Because of the design we will place the objects in the frame. 
 
+Consider:
 ```c++
-// Bad code
-auto too_much_read(channel<int>& ch) -> no_return {
-    co_await ch.read();
-    co_await ch.read();
-    co_await ch.read();
-    co_await ch.read(); // uses 24 bytes per each operation !!!
-    // ...
+auto temporary_reader_object(channel<int>& ch) -> no_return {
+    // co_await ch.read();
+    reader<int> reader = ch.read();
+    co_await reader;
 }
 ```
 
-But unless it's used with `for` statement, there will be at most 2 read/writes.
-So it won't be that serious memory.
+When it's used with `for` statement, there will be at most 2 read/writes.
+So it won't be that complicated.
 
 ```c++
 // at most 2 operation in 1 for loop

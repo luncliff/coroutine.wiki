@@ -17,7 +17,7 @@ using namespace std::experimental;
 
 ## Background
 
-C++ Coroutine is **so compiler specific** that we can't compile VC++'s `<experimental/coroutine>` with Clang compiler, and vice versa.
+C++ Coroutines is **so compiler specific** that we can't compile VC++'s `<experimental/coroutine>` with Clang compiler, and vice versa.
 Because this is an example project, I believe I have a duty to show people how to configure projects under those envionments.
 
 The start was [clang-cl](https://llvm.org/devmtg/2014-04/PDFs/Talks/clang-cl.pdf) on Windows, 

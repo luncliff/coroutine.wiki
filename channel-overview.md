@@ -1,7 +1,7 @@
 
 # Overview: Coroutine based channel
 
-This is a simplified form of [channel in The Go Language](https://gobyexample.com/channels). Just like this library, several C++ coroutine libraries already has their own implementation of the concept.
+This is a simplified form of [channel in The Go Language](https://gobyexample.com/channels). Just like this library, several C++ coroutines libraries already has their own implementation of the concept.
 
 So it might be redundant to have another implementation in this repositoty, but this is one of the very first type I've wrote after the feature becomes available. 
 Debugging its examples will help you to enhance understanding of the coroutine and which trick can be possible.

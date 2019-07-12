@@ -2,8 +2,8 @@
 
 ### See Also
 
-* [C++ Coroutines: Understanding the promise type](https://lewissbaker.github.io/2018/09/05/understanding-the-promise-type)
-* [Exploring The C++ Coroutine](https://onedrive.live.com/view.aspx?resid=94CF05740BEDC7FC!139364&ithint=file%2cpptx&authkey=!AJ3XJWccgpIPZWY)
+* [C++ coroutiness: Understanding the promise type](https://lewissbaker.github.io/2018/09/05/understanding-the-promise-type)
+* [Exploring The C++ coroutines](https://onedrive.live.com/view.aspx?resid=94CF05740BEDC7FC!139364&ithint=file%2cpptx&authkey=!AJ3XJWccgpIPZWY)
 * [Coroutine Promise Requirements (N4736)](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/n4736.pdf)
 
 ## `no_return`

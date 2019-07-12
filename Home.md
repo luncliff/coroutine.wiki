@@ -15,8 +15,10 @@ This example project started with [the post in 2017.02](https://github.com/luncl
     * C++ Korea 5th Seminar: [Exploring The C++ Coroutine(Eng)](https://1drv.ms/p/s!AvzH7Qt0Bc-UiMBkndclZxyCkg9lZg) [(한국어)](https://1drv.ms/p/s!AvzH7Qt0Bc-UiMBjVGbkgsjdGJhgVw) - [the PDF is here!](./ppt/Exploring-the-Cpp-Coroutine.md)
 * Articles
     * [Awaitable event using coroutine, `epoll`, and `eventfd`](./articles/awaitable-event.md)
+    * [Designing the coroutine channel](./articles/designing-the-channel.md)
+    * [Combining C++ coroutines and `pthread_create`](./articles/combining-coroutines-and-pthread_create.md)
 
-## First with the C++ 20 coroutine?
+## First with the C++ 20 Coroutines?
 
 If you're finding any bunch of good **references**, visit the [MattPD's collection](https://gist.github.com/MattPD/9b55db49537a90545a90447392ad3aeb)!
 
@@ -67,7 +69,7 @@ using namespace coro;
 
 ### [Concurrency Utilities](./concrt-overview.md)
 
-Even though the C++ coroutine doesn't require thread features, 
+Even though the C++ coroutines doesn't require thread features, 
 working with existing multi-threaded code is an important issue.
 I had to write some utilities for the purpose.
 
