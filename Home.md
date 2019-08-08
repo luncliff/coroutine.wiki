@@ -1,11 +1,12 @@
 
-* [Latest Release](https://github.com/luncliff/coroutine/releases/tag/1.4.3) is [1.4.3](https://github.com/luncliff/coroutine/tree/1.4.3)
+>
+> The document follows `master` branch
+>
 
 Welcome to the luncliff/coroutine wiki!  
 [**Please explore the pages with this link(GitHub Pages)**](https://luncliff.github.io/coroutine/Home)
 
-If you have opinion for these docs, please create an issue and claim your idea. 
-Let me hear you and write more helpful contents. :D
+If you have opinion for the docs, please create an issue and suggest your idea. Let me hear you and write more helpful contents. :D
 
 This example project started with [the post in 2017.02](https://github.com/luncliff/luncliff.github.io/blob/master/posts/Exploring-MSVC-Coroutine.md).  
 
@@ -17,13 +18,13 @@ This example project started with [the post in 2017.02](https://github.com/luncl
     * [Awaitable event using coroutine, `epoll`, and `eventfd`](./articles/awaitable-event.md)
     * [Designing the coroutine channel](./articles/designing-the-channel.md)
     * [Combining C++ coroutines and `pthread_create`](./articles/combining-coroutines-and-pthread_create.md)
+    * [Russian Roulette and C++ Coroutines](./articles/russian-roulette.md)
 
 ## First with the C++ 20 Coroutines?
 
-If you're finding any bunch of good **references**, visit the [MattPD's collection](https://gist.github.com/MattPD/9b55db49537a90545a90447392ad3aeb)!
+If you're longing for the good **references**, visit the [MattPD's collection](https://gist.github.com/MattPD/9b55db49537a90545a90447392ad3aeb)!
 
-If you want to **run it now**, there is a little [WandBox example](https://wandbox.org/permlink/6FGKZjuzjNYoSmI1)...  
-but it's poor for now. I will write a new one and update the link ASAP.
+If you want to **run it now**, there is a little [Compiler Explorer example](https://godbolt.org/z/rlKE7f)
 
 ## Library Features
 
