@@ -82,7 +82,7 @@ class reader final
 | `await_suspend`   | Start waiting in the channel's reader list
 | `await_resume`   | Resumes both `writer` and ifself when the read was successful. Returned tuple containes `false` if the channel is going to be destroyed(closed).
 
-![Fig: Reader-Writer Resume](./images/channel_reader.png)  
+![Fig: Reader-Writer Resume](../images/channel_reader.png)  
 
 ## Awaitable Channel Write
 
@@ -140,4 +140,4 @@ class writer final
 | `await_resume`   | Resumes both `reader` and ifself the write was successful. Return `false` if the channel is going to be destroyed(closed). 
 
 
-![Fig: Writer-Reader Resume](./images/channel_writer.png)  
+![Fig: Writer-Reader Resume](../images/channel_writer.png)  

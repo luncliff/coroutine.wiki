@@ -46,12 +46,12 @@ PS D:\coroutine> Invoke-Item .\coroutine.sln
 
 The solution file includes 1 DLL project and the others are [Visual Studio Native Test](https://docs.microsoft.com/en-us/visualstudio/test/writing-unit-tests-for-c-cpp?view=vs-2019) projects.
 
-![first look](./images/build-visualstudio-1.png)
+![first look](../images/build-visualstudio-1.png)
 
 And don't forget that this project is **only for x64**. The x86 arch is supported by MSVC, but it's not in the maintenance plan for now. 
 
 
-![x64 only](./images/build-visualstudio-1-platform.png)
+![x64 only](../images/build-visualstudio-1-platform.png)
 
 ### Review the [modules/windows.vcxproj](https://github.com/luncliff/coroutine/blob/master/modules/windows.vcxproj)
 
@@ -70,11 +70,11 @@ If the test runs well, it's done!
 
 The network test might fail because of permission or firewall issue. Or you can't sure about the reason, please, create an issue. The library still needs more tests.
 
-![](./images/build-visualstudio-3-green.png)
+![](../images/build-visualstudio-3-green.png)
 
 
 If all tests fail immediately, it must be the issue of the test execution.  
 Check the 'Test > Test Settings > Default Processor Architecture'. Select the `x64`.
 
-![](./images/build-visualstudio-3-testarch.png)
+![](../images/build-visualstudio-3-testarch.png)
 

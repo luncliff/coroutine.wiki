@@ -1,7 +1,9 @@
 
 # How To Import: CMake Project
 
-## Does this library support any package manager?
+## Package Support?
+
+#### Does this library support any package manager?
 
 Actually, you don't have to use package manager for this libary.  
 `git submodule` + `add_subdirectory` will be work well!
@@ -26,21 +28,16 @@ The package coroutine:x64-osx provides CMake targets:
 
 ## Follow the steps!
 
-###  Check your environment
+#### Check your environment
 
 If you didn't checked your project's configuration, [please do review this document first](./build-using-cmake.md).
 
-### If possible, use the latest CMake
-
-> * Any reason for this?
-> * Any guide for the installation?
-
-Currently the library expects CMake 3.8 or later, which supports C++ 17 for `CXX_STANDARD`
+Currently the library expects CMake 3.8 or later, which supports C++ 17 for `CXX_STANDARD`.
+You don't have to check yourself since CMake will do that. Just be aware of it.
 
 ```cmake
 cmake_minimum_required(VERSION 3.8)
 ```
-
 
 ### Installing [GSL(Guideline Support Library)](https://github.com/microsoft/gsl)
 
@@ -122,6 +119,4 @@ PUBLIC
 
 ## Questions & Trouble Shooting
 
-### (Report your trouble)!
-
-> ...
+> Report your troubles!

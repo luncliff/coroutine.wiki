@@ -190,11 +190,10 @@ When there is a victim, the subroutine will return and
 
 ### Return type for the player coroutine
 
-In C++ 20 Coroutines, the return type of the coroutine must fulfill the Coroutine Promise Requirement. `user_behavior_t` is such kind of the  type.
+In C++ 20 Coroutines, the return type of the coroutine must fulfill the Coroutine Promise Requirement. `user_behavior_t` is such kind of the type.
 
 >
-> You can see the [Lewiss Baker's post about it](https://lewissbaker.github.io/2018/09/05/understanding-the-promise-type).  
-> Or with my [PPT in C++ Korea 5th Seminar](../ppt/Exploring-the-Cpp-Coroutine.md) 
+> You can see the [Lewiss Baker's post about it](https://lewissbaker.github.io/2018/09/05/understanding-the-promise-type)
 >
 
 The first thing we have to do is to define `user_behavior_t::promise_type` which manages the coroutine frame.
@@ -276,7 +275,7 @@ you had better define or `delete` copy/move functions and its destructor.
 
 ### Conclusion
 
-[You can run the All-in-one code with the Compiler Explorer.](https://godbolt.org/z/rlKE7f)
+[You can run the all-in-one code with the Compiler Explorer.](https://godbolt.org/z/rlKE7f)
 
 Like https://github.com/Naios/continuable, C++ Coroutines can be used like a sugar for the `future<T>`. 
 But that's the not only usage.

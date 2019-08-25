@@ -2,7 +2,7 @@
 # How To Import: Visual Studio
 
 ## Before Import ...
-### Check the Windows SDK and Visual Studio
+#### Check the Windows SDK and Visual Studio !
 
 The [coroutine.sln](https://github.com/luncliff/coroutine/blob/master/coroutine.sln) file might be accessing with the wrong version. Or the different version of the Visual Studio can bother you.  
 [Try the build first](./build-using-visualstudio.md). If the step fails, [please create a new issue](https://github.com/luncliff/coroutine/issues)!
@@ -24,7 +24,7 @@ I tested with the following configurations
 Of course, the first step is to create importing Project.  
 Open your Visual Studio and create a new VC++ Solution (or project, whatever).
 
-![create vcxproj](./images/import-visualstudio-1.png)
+![create vcxproj](../images/import-visualstudio-1.png)
 
 Then clone the repository. `master` branch will be ok. Also, you have to fetch submodules.
 
@@ -42,7 +42,7 @@ Submodule path 'external/ios-cmake': checked out 'a177e3cafe05f0571218f3eeb39067
 
 After the clone, the folder should be like the following.
 
-![the workspace](./images/import-visualstudio-2.png)
+![the workspace](../images/import-visualstudio-2.png)
 
 Let's open the VS and keep going. :)
 
@@ -50,29 +50,29 @@ Let's open the VS and keep going. :)
 
 We're going to add this library's `windows` project to the solution.
 
-![add existing project to the solution](./images/import-visualstudio-3-before.png)
+![add existing project to the solution](../images/import-visualstudio-3-before.png)
 
 Oh, never forget the x64 platform config!  
 **This library doesn't target x86**. The arch is supported by MSVC, but it's not in the maintenance plan for now. 
 
-![platform must be x64](./images/import-visualstudio-3-platform.png)
+![platform must be x64](../images/import-visualstudio-3-platform.png)
 
 #### Add Existing Project
 If you cloned the library like the above, you can find it after browsing the workspace.
 
-![browse the workspace to import](./images/import-visualstudio-3-browsing.png)
+![browse the workspace to import](../images/import-visualstudio-3-browsing.png)
 
 After import, open the Properties page and check the configruation.  
 **Change the 'Windows SDK Version'** to installed one that you are going to use. It matters.
 
-![properties](./images/import-visualstudio-3-after.png)
+![properties](../images/import-visualstudio-3-after.png)
 
 
 #### Add Reference
 
 Now, change the reference of the `ConsoleApplication1` project.
 
-![reference](./images/import-visualstudio-3-referenced.png)
+![reference](../images/import-visualstudio-3-referenced.png)
 
 ### Adjustment for the [modules/windows.vcxproj](https://github.com/luncliff/coroutine/blob/master/modules/windows.vcxproj)
 
@@ -86,7 +86,7 @@ With basic include directories of the VC++ project, there are 3 additional paths
 
 So we have to inherit 2 paths in our new project(`ConsoleApplication1`).
 
-![include from coroutine project](./images/import-visualstudio-4-include.png)
+![include from coroutine project](../images/import-visualstudio-4-include.png)
 
 After changing the 'Additional Include Directories', update the code like the follwing. 
 
@@ -126,7 +126,7 @@ In case of the coroutine's project, the option is just like this.
 
 Therefore the property of our `ConsoleApplication1` need to be changed like the image.
 
-![new options](./images/import-visualstudio-4-options.png)
+![new options](../images/import-visualstudio-4-options.png)
 
 
 #### Linker Options
@@ -140,19 +140,19 @@ So this is our new code.
 The function doesn't suspend and returns nothing. It works just like normal `void(void)` subroutine, but it's enough to confirm our compiler supports the feature.
 
 ```c++
-#include "pch.h" // we won't touch this since it doesn't matter
 #include <iostream>
 
-#include <gsl/gsl>  // from GSL
+#include <gsl/gsl>
 #include <coroutine/return.h> // pre-defined return types  
 
 using std::experimental::suspend_never;
-using coro::no_return; // Destroy coroutine frame after co_return. 
-                       // It's fire and forget manner
+using namespace coro;
 
-auto no_suspend_no_return() -> no_return {
+// Destroy coroutine frame after co_return. 
+// It's fire and forget manner
+auto no_suspend_no_return() -> forget_frame {
     co_await suspend_never{};
-    std::cout << "Hello Coroutine!\n";
+    std::cout << "C++ Coroutines!\n";
     co_return;
 }
 
@@ -163,16 +163,13 @@ int main(int, char*[])
 }
 ```
 
-Glad for a new C++ Coroutine user! The screen shot is here.
-
-![it worked!](./images/import-visualstudio-5.png)
+You can run the code with the [Compiler Explorer](https://godbolt.org/z/aucE79).
 
 ## Questions & Trouble Shooting
 
-> This section is reserved to answer the question,  
-> "If the add reference doesn't work, what should user try?"
+> Report your troubles!
 
-### Build with the Clang-cl ?
+#### Build with the Clang-cl ?
 
 Wow, really? You must install the LLVM packages first.  
 Follow [this document](https://luncliff.github.io/coroutine/build-using-cmake/#llvm-clang-cl).
