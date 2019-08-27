@@ -1,6 +1,8 @@
 
 # Combining C++ Coroutines and `pthread_create`
 
+> commit: [`93ed8748`](https://github.com/luncliff/coroutine/tree/93ed8748a4cb70c73ee92892ab4161b7985d5572)
+
 Some system functions use callback and an argument in `void*` type.  
 In this article, I'm going to cover how such functions can be wrapped with `co_await`
 
@@ -623,7 +625,7 @@ Appreciate for his help and opinions! :D
 
 ### Allowing another awaitable types
 
-You may need to define more generic `await_transform` like [this](https://github.com/luncliff/coroutine/blob/dev/pthread/interface/coroutine/concrt.h#L280).
+You may need to define more generic `await_transform` like [this](https://github.com/luncliff/coroutine/blob/93ed8748a4cb70c73ee92892ab4161b7985d5572/interface/coroutine/thread.h#L167).
 
 ```c++
 class pthread_joiner_t final {

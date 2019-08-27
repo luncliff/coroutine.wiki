@@ -1,7 +1,9 @@
 
 # Designing the coroutine channel
 
-This is a design note for the [`channel<T>`](../channel-overview.md).
+> commit: [`1.4.3`](https://github.com/luncliff/coroutine/tree/74467cb470a6bf8b9559a56ebdcb68ff915d871e)
+
+This is a design note for the [`channel<T>`](../feature/channel-overview.md).
 
 It's one of the oldest feature in this library. In this article, I will write about the design background of the type.
 
@@ -43,13 +45,13 @@ auto producer_owner() -> no_return {
 Notice that we are reading **before** writing values to the channel.
 You can visit more example(test) codes for the type:
 
-* [test/channel_read_write_nolock.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_read_write_nolock.cpp)
-* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_read_fail_after_close.cpp)
-* [test/channel_write_read_nolock.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_write_read_nolock.cpp)
-* [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_write_fail_after_close.cpp)
-* [test/channel_ownership_consumer.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_ownership_consumer.cpp)
-* [test/channel_ownership_producer.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_ownership_producer.cpp)
-* [test/channel_race_no_leak.cpp](https://github.com/luncliff/coroutine/blob/master/test/channel_race_no_leak.cpp)
+* [test/channel_read_write_nolock.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_write_nolock.cpp)
+* [test/channel_read_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_read_fail_after_close.cpp)
+* [test/channel_write_read_nolock.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_read_nolock.cpp)
+* [test/channel_write_fail_after_close.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_write_fail_after_close.cpp)
+* [test/channel_ownership_consumer.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_ownership_consumer.cpp)
+* [test/channel_ownership_producer.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_ownership_producer.cpp)
+* [test/channel_race_no_leak.cpp](https://github.com/luncliff/coroutine/blob/1.4.3/test/channel_race_no_leak.cpp)
 
 ## Note
 
@@ -265,7 +267,7 @@ Since coroutine frames are allocated separatly, we can use them like a node in t
 By placing next pointer in those frame, we can make zero-allocation channel.
 Actually they are a kind of pre-allocation since the cost is already paid in the frame construction(invocation) steps.
 
-So it will be enough for `channel<T>` to have [2 linked lists](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L271) and [1 mutex](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L294) to operate correctly under multi-threaded code.
+So it will be enough for `channel<T>` to have [2 linked lists and 1 mutex](https://github.com/luncliff/coroutine/blob/1.4.3/interface/coroutine/channel.hpp#L264) to operate correctly under multi-threaded code.
 
 ```c++
 template <typename T, typename M>
@@ -379,7 +381,7 @@ That means, if we free the node, it will destroy all objects in the frame.
 That's really brutal because it can break all existing expectations of the function that manages its frame manually (with customized `promise_type`).
 
 So the appropriate behavior is to resume those frames and let them recognize that they can't access the channel anymore.
-In [its destructor](https://github.com/luncliff/coroutine/blob/master/interface/coroutine/channel.hpp#L320), `channel<T, M>` resumes all awaiting coroutines in its linked lists.
+In [its destructor](https://github.com/luncliff/coroutine/blob/1.4.3/interface/coroutine/channel.hpp#L296), `channel<T, M>` resumes all awaiting coroutines in its linked lists.
 Notice the destructor is specified `noexcept(false)` because typically `resume` operation is not guaranteed `noexcept`.
 
 ```c++

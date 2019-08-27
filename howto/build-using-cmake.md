@@ -1,9 +1,8 @@
 
 # How To Build: CMake Project
 
-## Known Configurations
+#### Known Configurations?
 
-Did you saw the status badges in the [ReadMe](https://github.com/luncliff/coroutine#coroutine)?  
 This library relies on various CI services. I'm testing the build with the multiple config files.
 
 Just follow those files and compare with the build log.
@@ -13,6 +12,10 @@ You can create an issue (of course PR will be wellcomed!) if you can't try one o
 Also, if you think some complex configuration must be tested (for your development!), let me know with the issue!
 
 ### Ubuntu Linux
+
+* [Travis CI](https://github.com/luncliff/coroutine/blob/master/.travis.yml): `dist: xenial`
+* [Azure Pipelines](https://github.com/luncliff/coroutine/blob/master/azure/vm-vs2017-win2016.yml): `ubuntu-16.04`
+* [AppVeyor](https://github.com/luncliff/coroutine/blob/master/appveyor.yml): Ubuntu 18.04
 
 I'm testing with Ubuntu distribution because it's the CI services above uses them. 
 I think build test with Docker might be possible. The option is reserved for really complex conditions.
@@ -30,16 +33,25 @@ sudo bash ./scripts/install-libc++8.sh;
 ```
 
 #### Android
-* Travis CI
 
+* [Travis CI](https://github.com/luncliff/coroutine/blob/master/.travis.yml): `language: android`
+
+I'm considering to deprecate Android build with NDK because of the CMake version in it :(
+ 
 ### Mac OS
+
+* [Azure Pipelines](https://github.com/luncliff/coroutine/blob/master/azure/vm-macos-latest.yml): `macos-latest`
 
 #### iPhone OS
 
+* [Travis CI](https://github.com/luncliff/coroutine/blob/master/.travis.yml): `osx_image: xcode10.1`
+
+Special thanks to https://github.com/leetal/ios-cmake !!!
+
 ### Windows
 
-* Azure Pipelines
-* AppVeyor
+* [Azure Pipelines](https://github.com/luncliff/coroutine/blob/master/azure/vm-vs2017-win2016.yml): Visual Studio 2017
+* [AppVeyor](https://github.com/luncliff/coroutine/blob/master/appveyor.yml): Visual Studio 2017, 2019
 
 You can try with the Visual Studio. But it's a Cross-Platform Make! How can I ignore the charming OS?  
 Well, the configuration for the Windows OS is a bit special. It supports Clang-cl build.
@@ -78,6 +90,7 @@ After the installation, don't forget to check the version
 $ ninja --version
 ...
 $ choco info    llvm
+...
 ```
 
 **The clang-cl will invoke the clang appropriately**. So if clang-cl works well, then all setup is done correctly.

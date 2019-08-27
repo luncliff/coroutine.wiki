@@ -1,9 +1,9 @@
----
-layout: default
----
+
 # MSVC Coroutine 알아보기
 
 > Written in 2017/03/02
+
+[English](./exploring-msvc-coroutine.md)
 
 ### 참고자료
 #### 제안서
